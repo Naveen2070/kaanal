@@ -9,16 +9,14 @@ updates:
     schedule:
       interval: weekly
     groups:
-      cargo:
+      # only patch bumps are grouped: a minor or major bump (0.x crates count as minor) gets its own PR,
+      # so jsonwebtoken, saphyr or matchit can be merged or reverted on their own
+      cargo-patch:
         patterns: ["*"]
-  - package-ecosystem: npm
-    directory: /ui
-    target-branch: dev
-    schedule:
-      interval: weekly
-    groups:
-      ui:
-        patterns: ["*"]
+        update-types: ["patch"]
+  # /ui is left out on purpose: ui/package.json requires Node >=26.13.1 (devEngines, onFail: error) and
+  # Dependabot's updater runs Node 24, so every run failed with tool_version_not_supported. Studio's
+  # dependencies are bumped by hand (pnpm -C ui update, then regenerate THIRD_PARTY_LICENSES.md).
   - package-ecosystem: npm
     directory: /site
     target-branch: dev
