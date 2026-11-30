@@ -18,7 +18,8 @@ const navItems = [
       (p.startsWith("/docs/") &&
         !p.startsWith("/docs/start/quick-start/") &&
         !p.startsWith("/docs/guides/simulate/studio/") &&
-        !p.startsWith("/docs/comparison/")),
+        !p.startsWith("/docs/comparison/") &&
+        !p.startsWith("/docs/releases/")),
   },
   {
     label: "Quick start",
@@ -37,6 +38,12 @@ const navItems = [
     href: "/docs/comparison/",
     icon: "chart",
     match: (p: string) => p.startsWith("/docs/comparison/"),
+  },
+  {
+    label: "Download",
+    href: "/docs/releases/",
+    icon: "download",
+    match: (p: string) => p.startsWith("/docs/releases/"),
   },
 ] as const;
 ---
@@ -90,6 +97,11 @@ const navItems = [
               <line x1="18" y1="20" x2="18" y2="10" />
               <line x1="12" y1="20" x2="12" y2="4" />
               <line x1="6" y1="20" x2="6" y2="14" />
+            </svg>
+          )}
+          {item.icon === "download" && (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12M7 10l5 5 5-5M4 21h16" />
             </svg>
           )}
           <span>{item.label}</span>

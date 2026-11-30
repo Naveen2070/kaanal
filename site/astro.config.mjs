@@ -64,7 +64,8 @@ export default defineConfig({
         Header: "./src/components/starlight/Header.astro",
         Sidebar: "./src/components/starlight/Sidebar.astro",
       },
-      plugins: [starlightLinksValidator()],
+      // /docs/releases/ is a custom page (src/pages), which the validator cannot see
+      plugins: [starlightLinksValidator({ exclude: ["/docs/releases/"] })],
       sidebar: [
         { label: "Why Kaanal", slug: "docs" },
         { label: "Start here", items: [{ autogenerate: { directory: "docs/start" } }] },
@@ -92,6 +93,7 @@ export default defineConfig({
           ],
         },
         { label: "Comparison", slug: "docs/comparison" },
+        { label: "Releases", link: "/docs/releases/" },
       ],
     }),
     react(),

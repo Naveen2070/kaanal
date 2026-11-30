@@ -10,7 +10,7 @@ Kaanal is one binary. Pick the way that suits you; each gives you the same `kaan
 ## Install
 
 - **A release archive.** Download the one for your system (Linux x86_64, macOS arm64, Windows x86_64) from the
-  [releases page](https://github.com/Naveen2070/kaanal/releases), check it against `SHA256SUMS`, and put `kaanal` on
+  [releases page](/docs/releases/), check it against `SHA256SUMS`, and put `kaanal` on
   your PATH.
 - **From crates.io** (Rust 1.100 or newer): `cargo install kaanal`.
 - **With npm:** `npx kaanal` runs it without installing, or `npm install -g kaanal`.

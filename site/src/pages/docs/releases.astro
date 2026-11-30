@@ -1,0 +1,201 @@
+---
+// Releases: the current release with a download button for the visitor's system, then the earlier ones.
+// Data comes from the public GitHub releases API in the browser, so a new release shows without a site deploy.
+import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+
+const RELEASES = "https://github.com/Naveen2070/kaanal/releases";
+---
+
+<StarlightPage
+  frontmatter={{
+    title: "Releases",
+    description: "Download the latest Kaanal release for Linux, macOS or Windows, and see earlier versions.",
+    tableOfContents: false,
+  }}
+>
+  <div id="releases" data-releases-url={RELEASES}>
+    <p id="rel-status" role="status">Loading releases…</p>
+    <section id="rel-current" hidden></section>
+    <h2 id="rel-prev-title" hidden>Earlier releases</h2>
+    <ul id="rel-prev" class="rel-prev" hidden></ul>
+    <noscript>
+      <p>Releases need JavaScript here. See <a href={RELEASES}>all releases on GitHub</a>.</p>
+    </noscript>
+  </div>
+
+  <h2 id="other-ways">Other ways to install</h2>
+  <ul>
+    <li><code>npx kaanal demo</code> runs it without installing; <code>npm install -g kaanal</code> installs it.</li>
+    <li><code>cargo install kaanal</code> builds from source (Rust 1.100 or newer).</li>
+  </ul>
+  <p>Check a download against <code>SHA256SUMS</code> on the release page (or the checksum shown above), then put <code>kaanal</code> on your PATH.</p>
+</StarlightPage>
+
+<style is:global>
+  #releases .rel-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1rem; }
+  #releases .rel-head h2 { margin: 0; border: 0; padding: 0; }
+  #releases .rel-meta { color: var(--kaanal-muted); font-size: 0.9rem; }
+  #releases .rel-badge {
+    background: var(--kaanal-accent-soft); color: var(--kaanal-accent);
+    border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; font-weight: 600;
+  }
+  #releases .rel-btn {
+    display: inline-block; margin-block: 1rem 0.5rem; padding: 0.65rem 1.25rem; border-radius: 0.5rem;
+    background: var(--kaanal-accent); color: var(--kaanal-ground); font-weight: 600; text-decoration: none;
+  }
+  #releases .rel-btn:hover, #releases .rel-btn:focus-visible { filter: brightness(1.1); }
+  #releases .rel-note { color: var(--kaanal-muted); font-size: 0.9rem; margin: 0.25rem 0; }
+  #releases table { width: 100%; margin-block: 0.75rem; }
+  #releases code.rel-sha { font-size: 0.75rem; word-break: break-all; }
+  #releases .rel-prev { list-style: none; padding: 0; margin: 0; }
+  #releases .rel-prev li { border-top: 1px solid var(--kaanal-rule); padding-block: 0.75rem; }
+  #releases .rel-prev li > span { margin-inline-end: 0.75rem; }
+</style>
+
+<script>
+  // Each platform: how to spot it in a release asset name, and in the visitor's browser.
+  const PLATFORMS = [
+    { id: "windows", label: "Windows (x64)", asset: "x86_64-pc-windows-msvc", ua: /win/i },
+    { id: "mac", label: "macOS (Apple silicon)", asset: "aarch64-apple-darwin", ua: /mac/i },
+    { id: "linux", label: "Linux (x64)", asset: "x86_64-unknown-linux-gnu", ua: /linux|x11/i },
+  ] as const;
+  // Only ever link to files hosted in this project's releases.
+  const DOWNLOAD_PREFIX = "https://github.com/Naveen2070/kaanal/releases/download/";
+
+  type Asset = { name: string; browser_download_url: string; size: number; digest?: string | null };
+  type Release = {
+    tag_name: string; name: string | null; html_url: string; published_at: string | null;
+    prerelease: boolean; draft: boolean; assets: Asset[];
+  };
+
+  const root = document.getElementById("releases")!;
+  const el = (tag: string, text?: string, cls?: string) => {
+    const e = document.createElement(tag);
+    if (text !== undefined) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  };
+  const link = (text: string, href: string, cls?: string) => {
+    const a = el("a", text, cls) as HTMLAnchorElement;
+    a.href = href;
+    return a;
+  };
+  const safe = (a: Asset | undefined) => (a && a.browser_download_url.startsWith(DOWNLOAD_PREFIX) ? a : undefined);
+  const find = (r: Release, p: (typeof PLATFORMS)[number]) => safe(r.assets.find((a) => a.name.includes(p.asset)));
+  const date = (r: Release) =>
+    r.published_at ? new Date(r.published_at).toLocaleDateString("en-GB", { dateStyle: "long" }) : "";
+  const mb = (n: number) => `${(n / 1048576).toFixed(1)} MB`;
+
+  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
+  const hint = `${nav.userAgentData?.platform ?? ""} ${navigator.userAgent}`;
+  const mobile = /android|iphone|ipad/i.test(hint);
+  const mine = mobile ? undefined : PLATFORMS.find((p) => p.ua.test(hint));
+
+  function current(r: Release) {
+    const box = document.getElementById("rel-current")!;
+    const head = el("div", undefined, "rel-head");
+    head.append(el("h2", r.name || r.tag_name), el("span", "Latest", "rel-badge"), el("span", date(r), "rel-meta"));
+    box.replaceChildren(head);
+
+    const main = mine && find(r, mine);
+    if (mine && main) {
+      box.append(link(`Download for ${mine.label}`, main.browser_download_url, "rel-btn"));
+      box.append(el("p", `${main.name}, ${mb(main.size)}`, "rel-note"));
+    } else {
+      box.append(el("p", "Pick your system below.", "rel-note"));
+    }
+    if (mine?.id === "mac") {
+      box.append(el("p", "Intel Mac? There is no Intel build: use npx kaanal or cargo install kaanal.", "rel-note"));
+    }
+
+    const table = document.createElement("table");
+    const body = el("tbody");
+    table.createTHead().append(...["System", "File", "Size", "SHA-256"].map((h) => el("th", h)));
+    for (const p of PLATFORMS) {
+      const a = find(r, p);
+      if (!a) continue;
+      const tr = el("tr");
+      const sha = a.digest?.replace(/^sha256:/, "");
+      tr.append(
+        el("td", p.label),
+        (() => { const td = el("td"); td.append(link(a.name, a.browser_download_url)); return td; })(),
+        el("td", mb(a.size)),
+        (() => { const td = el("td"); td.append(el("code", sha ?? "see SHA256SUMS", "rel-sha")); return td; })(),
+      );
+      body.append(tr);
+    }
+    table.append(body);
+    box.append(table);
+    const sums = safe(r.assets.find((a) => a.name === "SHA256SUMS"));
+    const foot = el("p", undefined, "rel-note");
+    if (sums) foot.append(link("SHA256SUMS", sums.browser_download_url), document.createTextNode(" · "));
+    foot.append(link("Release notes on GitHub", r.html_url));
+    box.append(foot);
+    box.hidden = false;
+  }
+
+  function earlier(rs: Release[]) {
+    const list = document.getElementById("rel-prev")!;
+    for (const r of rs) {
+      const li = el("li");
+      li.append(el("strong", r.name || r.tag_name), document.createTextNode(" "), el("span", date(r), "rel-meta"));
+      li.append(document.createElement("br"));
+      for (const p of PLATFORMS) {
+        const a = find(r, p);
+        if (a) li.append(link(p.label, a.browser_download_url), document.createTextNode(" · "));
+      }
+      li.append(link("Notes", r.html_url));
+      list.append(li);
+    }
+    list.hidden = false;
+    document.getElementById("rel-prev-title")!.hidden = false;
+  }
+
+  const status = document.getElementById("rel-status")!;
+  const all = root.dataset.releasesUrl!;
+
+  // The browser keeps the answer for an hour, so a reload does not spend GitHub's 60 calls an hour per IP.
+  // If GitHub cannot be reached, an older copy is better than an error.
+  const KEY = "kaanal-releases";
+  const TTL = 60 * 60 * 1000;
+  const saved = (): { at: number; data: Release[] } | undefined => {
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY) ?? "null");
+      return v && typeof v.at === "number" && Array.isArray(v.data) ? v : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const old = saved();
+  const load = async (): Promise<Release[]> => {
+    if (old && Date.now() - old.at < TTL) return old.data;
+    try {
+      const res = await fetch("https://api.github.com/repos/Naveen2070/kaanal/releases?per_page=30", {
+        headers: { Accept: "application/vnd.github+json" },
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = (await res.json()) as Release[];
+      try {
+        localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data }));
+      } catch {} // storage full or blocked: skip the cache
+      return data;
+    } catch (e) {
+      if (old) return old.data;
+      throw e;
+    }
+  };
+
+  load()
+    .then((rs) => {
+      const shown = rs.filter((r) => !r.draft);
+      const latest = shown.find((r) => !r.prerelease) ?? shown[0];
+      if (!latest) throw new Error("none");
+      current(latest);
+      const rest = shown.filter((r) => r !== latest);
+      if (rest.length) earlier(rest);
+      status.hidden = true;
+    })
+    .catch(() => {
+      status.replaceChildren(document.createTextNode("Could not load the release list. "), link("See all releases on GitHub", all));
+    });
+</script>
