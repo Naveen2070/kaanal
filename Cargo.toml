@@ -63,7 +63,7 @@ dirs = "7.0.0"
 serde_urlencoded = "0.7.1"
 url = "2.5.8"
 # Dev-only independent verifier for our hand-rolled RS256 (pure Rust backend, same rsa/sha2).
-jsonwebtoken = { version = "11.1.0", default-features = false, features = [
+jsonwebtoken = { version = "12.0.0", default-features = false, features = [
     "rust_crypto",
 ] }
 kaanal-core = { path = "crates/kaanal-core", version = "0.1.1" }
