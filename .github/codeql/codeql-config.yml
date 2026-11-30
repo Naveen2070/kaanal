@@ -1,0 +1,5 @@
+name: kaanal CodeQL config
+# Test fixtures (fake passwords, redaction tests) are not shipped code.
+# Inline #[cfg(test)] modules in src/ cannot be excluded by path: dismiss those alerts by hand.
+paths-ignore:
+  - "**/tests/**"
