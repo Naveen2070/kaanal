@@ -1,4 +1,4 @@
-<!-- Cargo.lock=3e5853efc9eda953db3555a39622707219296935ffa00fc3f3d90231d12a3eb4 ui/pnpm-lock.yaml=4dba10567ae678f3eb51507121e76aaab114f04d09c548aaccaed8383a058f77 -->
+<!-- Cargo.lock=5b1a0dbfcfdfa9338d3f0d982bc9f976e8d82520bff34df0c3770f946248de26 ui/pnpm-lock.yaml=4dba10567ae678f3eb51507121e76aaab114f04d09c548aaccaed8383a058f77 -->
 # Third-party licenses
 
 Kaanal itself is licensed under the Apache License 2.0 (`LICENSE`). A release contains the third-party
@@ -930,7 +930,7 @@ Used by:
 
 Used by:
 - crypto-primes 0.7.2 (https://github.com/entropyxyz/crypto-primes)
-- ureq 3.5.1 (https://github.com/algesten/ureq)
+- ureq 3.5.2 (https://github.com/algesten/ureq)
 
 ```text
                                  Apache License
@@ -1140,11 +1140,11 @@ Used by:
 ### Apache License 2.0
 
 Used by:
-- clap 4.6.7 (https://github.com/clap-rs/clap)
-- clap_builder 4.6.7 (https://github.com/clap-rs/clap)
-- clap_complete 4.6.11 (https://github.com/clap-rs/clap)
-- clap_derive 4.6.7 (https://github.com/clap-rs/clap)
-- clap_lex 1.1.1 (https://github.com/clap-rs/clap)
+- clap 4.6.10 (https://github.com/clap-rs/clap)
+- clap_builder 4.6.10 (https://github.com/clap-rs/clap)
+- clap_complete 4.6.12 (https://github.com/clap-rs/clap)
+- clap_derive 4.6.9 (https://github.com/clap-rs/clap)
+- clap_lex 1.1.2 (https://github.com/clap-rs/clap)
 
 ```text
                                  Apache License
@@ -3054,7 +3054,7 @@ Used by:
 - displaydoc 0.2.7 (https://github.com/yaahc/displaydoc)
 - equivalent 1.0.3 (https://github.com/indexmap-rs/equivalent)
 - errno 0.3.14 (https://github.com/lambda-fairy/rust-errno)
-- form_urlencoded 1.2.2 (https://github.com/servo/rust-url)
+- form_urlencoded 1.2.3 (https://github.com/servo/rust-url)
 - fraction 0.17.0 (https://github.com/dnsl48/fraction.git)
 - hashbrown 0.17.1 (https://github.com/rust-lang/hashbrown)
 - heck 0.5.0 (https://github.com/withoutboats/heck)
@@ -3078,7 +3078,7 @@ Used by:
 - parking_lot_core 0.9.12 (https://github.com/Amanieu/parking_lot)
 - percent-encoding 2.3.2 (https://github.com/servo/rust-url/)
 - regex-automata 0.4.18 (https://github.com/rust-lang/regex)
-- regex-syntax 0.8.11 (https://github.com/rust-lang/regex)
+- regex-syntax 0.8.12 (https://github.com/rust-lang/regex)
 - regex 1.13.1 (https://github.com/rust-lang/regex)
 - ring 0.17.14 (https://github.com/briansmith/ring)
 - rustls 0.23.46 (https://github.com/rustls/rustls)
@@ -3087,7 +3087,7 @@ Used by:
 - smallvec 1.16.5 (https://github.com/servo/rust-smallvec)
 - socket2 0.6.5 (https://github.com/rust-lang/socket2)
 - stable_deref_trait 1.2.1 (https://github.com/storyyeller/stable_deref_trait)
-- url 2.5.8 (https://github.com/servo/rust-url)
+- url 2.5.9 (https://github.com/servo/rust-url)
 
 ```text
                               Apache License
@@ -3732,7 +3732,7 @@ Used by:
 - pem-rfc7468 1.0.0 (https://github.com/RustCrypto/formats)
 - pkcs1 0.8.0 (https://github.com/RustCrypto/formats)
 - pkcs8 0.11.0 (https://github.com/RustCrypto/formats)
-- sha2 0.11.1 (https://github.com/RustCrypto/hashes)
+- sha2 0.11.2 (https://github.com/RustCrypto/hashes)
 - signature 3.0.0 (https://github.com/RustCrypto/traits)
 - spki 0.8.1 (https://github.com/RustCrypto/formats)
 
@@ -4580,13 +4580,13 @@ Used by:
 - pin-project-lite 0.2.17 (https://github.com/taiki-e/pin-project-lite)
 - proc-macro2 1.0.107 (https://github.com/dtolnay/proc-macro2)
 - quote 1.0.47 (https://github.com/dtolnay/quote)
-- rand 0.10.3 (https://github.com/rust-random/rand)
+- rand 0.10.4 (https://github.com/rust-random/rand)
 - rand_chacha 0.10.0 (https://github.com/rust-random/rand)
 - ref-cast-impl 1.0.27 (https://github.com/dtolnay/ref-cast)
 - ref-cast 1.0.27 (https://github.com/dtolnay/ref-cast)
 - ryu 1.0.23 (https://github.com/dtolnay/ryu)
-- saphyr-parser 0.3.4 (https://github.com/saphyr-rs/saphyr)
-- saphyr 0.3.4 (https://github.com/saphyr-rs/saphyr)
+- saphyr-parser 0.4.1 (https://github.com/saphyr-rs/saphyr)
+- saphyr 0.4.1 (https://github.com/saphyr-rs/saphyr)
 - serde 1.0.229 (https://github.com/serde-rs/serde)
 - serde_core 1.0.229 (https://github.com/serde-rs/serde)
 - serde_derive 1.0.229 (https://github.com/serde-rs/serde)
@@ -4684,6 +4684,7 @@ limitations under the License.
 
 Used by:
 - matchit 0.8.4 (https://github.com/ibraheemdev/matchit)
+- matchit 0.9.2 (https://github.com/ibraheemdev/matchit)
 
 ```text
 BSD 3-Clause License
@@ -6338,6 +6339,36 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+```
+
+### MIT License
+
+Used by:
+- matchit 0.9.2 (https://github.com/ibraheemdev/matchit)
+
+```text
+MIT License
+
+Copyright (c) 2025 Ibraheem Ahmed
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
 ```
 
 ### MIT License
