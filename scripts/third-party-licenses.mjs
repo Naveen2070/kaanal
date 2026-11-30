@@ -37,8 +37,8 @@ if (process.argv.includes("--check")) {
   process.exit(0);
 }
 
-const run = (cmd, args, cwd) =>
-  execFileSync(cmd, args, { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "inherit"] });
+const run = (cmd, args, cwd, shell = false) =>
+  execFileSync(cmd, args, { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", "inherit"], shell });
 
 // --- Rust crates (cargo-about)
 // (cargo-about wants -o FILE: on Windows it refuses to write to a pipe)
@@ -53,7 +53,8 @@ rmSync(tmp, { recursive: true, force: true });
 
 // --- Studio's JavaScript libraries: one entry per distinct licence text
 const ui = join(root, "ui");
-const listed = JSON.parse(run("pnpm", ["licenses", "list", "--prod", "--json"], ui));
+// On Windows pnpm is a .cmd shim; without a shell Node can pick another pnpm.exe on PATH (the arguments are constants)
+const listed = JSON.parse(run("pnpm", ["licenses", "list", "--prod", "--json"], ui, process.platform === "win32"));
 const FILES = ["LICENSE", "LICENSE.md", "LICENSE.txt", "LICENCE", "LICENCE.md", "license", "license.md", "license.txt"];
 const byText = new Map();
 for (const [licence, pkgs] of Object.entries(listed)) {
