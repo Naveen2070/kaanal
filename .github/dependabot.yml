@@ -1,0 +1,37 @@
+version: 2
+updates:
+  # PRs go against dev (CONTRIBUTING.md). One grouped PR per ecosystem a week keeps the noise down.
+  # A merged cargo or ui lock-file bump makes THIRD_PARTY_LICENSES.md stale: regenerate it before the
+  # next release (docs/source/how-to.md, "Third-party licenses"), or the Release workflow stops.
+  - package-ecosystem: cargo
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    groups:
+      cargo:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /ui
+    target-branch: dev
+    schedule:
+      interval: weekly
+    groups:
+      ui:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /site
+    target-branch: dev
+    schedule:
+      interval: weekly
+    groups:
+      site:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

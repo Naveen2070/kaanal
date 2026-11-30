@@ -102,7 +102,7 @@ Releases are manual (R1.60, RULES 148).
 `THIRD_PARTY_LICENSES.md` (repo root, committed, generated) holds the notices for what ships in a release: the Rust crates of the `kaanal` binary (`cargo-about`, with `about.toml` listing the accepted licences and `about.hbs` the layout), Studio's production JavaScript libraries (`pnpm licenses`), the three fonts (`licenses/fonts/`, the OFL texts from the pinned Fontsource packages) and a note on the price data. It goes in every archive and every npm package.
 
 - Regenerate after any change to `Cargo.lock` or `ui/pnpm-lock.yaml`: `cargo install cargo-about --locked --features cli` once, `cd ui && pnpm install`, then `node scripts/third-party-licenses.mjs`. It takes a few minutes. A licence cargo-about does not accept fails the run: read it, then add it to `about.toml`.
-- `node scripts/third-party-licenses.mjs --check` compares the lock-file hashes in the file's first line with the current ones (no tools needed); the Release workflow runs it first and stops a stale file.
+- `node scripts/third-party-licenses.mjs --check` compares the lock-file hashes in the file's first line with the current ones (no tools needed); the Release workflow runs it first and stops a stale file. CI does not run it, so a Dependabot PR that bumps `Cargo.lock` or `ui/pnpm-lock.yaml` passes and merges; regenerate the file before the next release.
 - A new font needs its OFL text in `licenses/fonts/` as well as a row in `ui/FONTS.md`.
 - `dprint` skips the file and `licenses/`: the texts must stay verbatim.
 
