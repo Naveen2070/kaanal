@@ -21,6 +21,8 @@ cargo build --workspace
 
 Try your build: `cargo run -p kaanal -- up -c examples/nginx-server/kaanal.yaml`.
 
+Shortcuts from the repo root (pnpm): `pnpm install:all` installs everything, `pnpm demo` runs the demo shop, `pnpm studio` (or `pnpm studio:fresh` for an empty scratch project) runs Studio with live reload, and `pnpm clean:all` removes `target/` and every `node_modules` (`pnpm clean:all:dry` lists them first). `pnpm fmt` formats everything, `pnpm check` runs every format, lint and build gate (Rust, Markdown, Studio, docs site; `check:rust`, `check:docs`, `check:ui`, `check:site` run one), and `pnpm test` runs the Rust and Studio tests (`test:rust`, `test:ui`).
+
 ## Check your change
 
 CI runs all of these. The pre-commit hook runs the ones your staged files can affect.

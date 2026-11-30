@@ -1,0 +1,23 @@
+{
+  "name": "kaanal-workspace",
+  "private": true,
+  "description": "Shortcuts for the repo root. Studio (ui/) and the docs site (site/) keep their own package.json and lock file.",
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "demo": "cargo run -p kaanal -- demo",
+    "studio": "node scripts/studio-dev.mjs",
+    "studio:fresh": "node scripts/studio-dev.mjs --fresh",
+    "install:all": "pnpm -C ui install --frozen-lockfile && pnpm -C site install --frozen-lockfile && cargo fetch --locked",
+    "clean:all": "node scripts/clean.mjs",
+    "clean:all:dry": "node scripts/clean.mjs --dry",
+    "fmt": "cargo fmt --all && dprint fmt && pnpm -C ui exec vp check --fix",
+    "check": "pnpm check:rust && pnpm check:docs && pnpm check:ui && pnpm check:site",
+    "check:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && bash scripts/check-file-size.sh",
+    "check:docs": "dprint check",
+    "check:ui": "pnpm -C ui check",
+    "check:site": "pnpm -C site build",
+    "test": "pnpm test:rust && pnpm test:ui",
+    "test:rust": "cargo test --workspace",
+    "test:ui": "pnpm -C ui test"
+  }
+}
