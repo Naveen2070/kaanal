@@ -34,10 +34,17 @@ export default defineConfig({
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/Naveen2070/kaanal" }],
       customCss: ["./src/styles/kaanal.css"],
       // Preload both fonts so a page change does not paint in the fallback font and then swap (that moved the top bar).
-      head: ["inter-latin", "jetbrains-mono-latin"].map((f) => ({
-        tag: "link",
-        attrs: { rel: "preload", as: "font", type: "font/woff2", href: `/fonts/${f}.woff2`, crossorigin: "anonymous" },
-      })),
+      head: [
+        ...["inter-latin", "jetbrains-mono-latin"].map((f) => ({
+          tag: "link",
+          attrs: { rel: "preload", as: "font", type: "font/woff2", href: `/fonts/${f}.woff2`, crossorigin: "anonymous" },
+        })),
+        // Link preview image for the docs pages (Starlight already writes the other og:* and twitter:card tags).
+        { tag: "meta", attrs: { property: "og:image", content: "https://kaanal.naveenr.in/og.jpg" } },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
+        { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
+        { tag: "meta", attrs: { name: "twitter:image", content: "https://kaanal.naveenr.in/og.jpg" } },
+      ],
       // Frames: shell blocks get the macOS-style terminal header (three dots), titled blocks a file tab. One
       // radius and one border for the whole frame; the old CSS drew the header and the code box separately.
       expressiveCode: {
