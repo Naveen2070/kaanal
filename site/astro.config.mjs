@@ -39,6 +39,8 @@ export default defineConfig({
           tag: "link",
           attrs: { rel: "preload", as: "font", type: "font/woff2", href: `/fonts/${f}.woff2`, crossorigin: "anonymous" },
         })),
+        // Vercel Web Analytics (cookieless). The script is served by Vercel, so it needs no package.
+        { tag: "script", attrs: { defer: true, src: "/_vercel/insights/script.js" } },
         // Link preview image for the docs pages (Starlight already writes the other og:* and twitter:card tags).
         { tag: "meta", attrs: { property: "og:image", content: "https://kaanal.naveenr.in/og.jpg" } },
         { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
