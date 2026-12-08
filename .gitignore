@@ -28,3 +28,6 @@ site/dist
 site/.astro
 site/public/schema
 site/.vercel
+
+# Claude superpowers plugin working files (local)
+.superpowers/
