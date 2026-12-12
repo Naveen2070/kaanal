@@ -515,6 +515,13 @@ export interface PinBody {
 }
 
 /** `POST /sample`: one response body the mock would generate for an endpoint. */
+/** What `POST /openapi/import` answers: the starter project, the saved spec's name and its route count. */
+export interface ImportResult {
+  text: string;
+  spec_file: string;
+  routes: number;
+}
+
 export interface SampleResult {
   endpoint: string;
   status: number;

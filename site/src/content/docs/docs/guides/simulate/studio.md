@@ -70,6 +70,7 @@ The token rides in the URL **fragment** (never sent to a server); Studio saves i
 - **Fold**: folds with `]` (starts folded below `1280 px`).
 - **Summary**: one plain summary sentence above the tabs (**Controls / Log / Results / Live**).
 - **Starters**: an empty canvas offers starter systems (**Shop**, **App + DB**, **Fan-out**, **A balanced tier**, **A file store**, and **Retry storm**).
+- **Import OpenAPI file**: the same empty canvas has an **Import OpenAPI file** button. Pick an OpenAPI 3.0 file (YAML or JSON, up to 4 MiB) and Studio saves a copy in the project folder, then builds the project [`kaanal init`](/docs/guides/mock/init/) would: a gateway, one service serving your spec, a database and a cache, an `endpoints:` entry per route and a `peak` traffic profile. Nothing is overwritten: if a file of that name is already in the folder, Studio says so and leaves the canvas empty.
 
 What each part shows:
 

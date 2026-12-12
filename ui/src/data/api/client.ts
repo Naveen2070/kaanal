@@ -16,6 +16,7 @@ import type {
   RunRecord,
   SweepBody,
   SaveBody,
+  ImportResult,
   SampleResult,
   SaveResult,
   SaveScenarioResult,
@@ -127,6 +128,18 @@ export const api = {
   save: (body: SaveBody = {}, o: Opts = {}) => call<SaveResult>("POST", "/draft/save", body, o),
   /** Throws the draft away and reads the config file again. */
   reload: (o: Opts = {}) => call<DraftView>("POST", "/draft/reload", undefined, o),
+  /**
+   * Saves an OpenAPI file in the project folder and answers the starter project for it (the one
+   * `kaanal init` writes). The draft is not touched: put `text` in it. 409 when the file name is
+   * taken, 422 when the file is not a usable OpenAPI 3.0 spec.
+   */
+  importOpenapi: (spec: string, name?: string, o: Opts = {}) =>
+    call<ImportResult>(
+      "POST",
+      "/openapi/import",
+      name === undefined ? { spec } : { spec, name },
+      o,
+    ),
   demo: (o: Opts = {}) => call<{ text: string }>("GET", "/demo", undefined, o),
   /** Sets live chaos (merged into what is there); the body names a structured target. */
   setChaos: (body: Record<string, unknown>, o: Opts = {}) =>
