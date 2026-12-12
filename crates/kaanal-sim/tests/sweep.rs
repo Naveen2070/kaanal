@@ -53,6 +53,7 @@ fn base(rate: f64, seed: u64) -> SimConfig {
         streams: vec![Stream {
             endpoint_key: "GET /x/{id}".into(),
             rate_per_s: rate,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes: 0,
             resp_bytes: 0,
         }],

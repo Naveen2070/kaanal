@@ -33,6 +33,7 @@ pub(crate) fn one_stream(rate: f64, secs: u64) -> SimConfig {
         streams: vec![Stream {
             endpoint_key: "GET /users/{id}".into(),
             rate_per_s: rate,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes: 0,
             resp_bytes: 0,
         }],
@@ -121,6 +122,7 @@ pub(crate) fn zero_load_config(keys: &[&str], seed: u64) -> SimConfig {
             .map(|k| Stream {
                 endpoint_key: (*k).to_string(),
                 rate_per_s: 1.0,
+                shape: kaanal_sim::Shape::Steady,
                 req_bytes: 0,
                 resp_bytes: 0,
             })

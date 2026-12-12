@@ -78,6 +78,7 @@ fn zero_load_matches_live_distribution() {
             streams: vec![Stream {
                 endpoint_key: key.into(),
                 rate_per_s: 1.0,
+                shape: kaanal_sim::Shape::Steady,
                 req_bytes: 0,
                 resp_bytes: 0,
             }],

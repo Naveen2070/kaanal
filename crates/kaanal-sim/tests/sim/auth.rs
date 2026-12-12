@@ -14,6 +14,7 @@ fn login_is_a_stream_key_and_auth_concurrency_queues_logins() {
         streams: vec![Stream {
             endpoint_key: "POST /login".into(),
             rate_per_s: 50.0,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes: 0,
             resp_bytes: 0,
         }],
@@ -88,6 +89,7 @@ fn login_and_jwks_equal_live_at_zero_load() {
                     .map(|k| Stream {
                         endpoint_key: (*k).to_string(),
                         rate_per_s: 1.0,
+                        shape: kaanal_sim::Shape::Steady,
                         req_bytes: 0,
                         resp_bytes: 0,
                     })
