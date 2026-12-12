@@ -1,8 +1,10 @@
 //! `traffic:`: named load profiles for the simulator. A profile is a total rate and a weighted
 //! mix of journeys; a journey is one endpoint with a weight and optional payload sizes. The
-//! simulator runs each journey as an independent Poisson stream, so a journey is a request
-//! stream, not a user session (no think time, no state).
+//! simulator runs each journey as an independent Poisson stream (steady, or moving with the
+//! profile's `shape:`), so a journey is a request stream, not a user session (no think time, no
+//! state).
 
+use super::shape::{ShapeConfig, check_shape};
 use super::{
     Deserialize, Deserializer, Duration, IndexMap, JsonSchema, Located, PathSeg, de, keys,
 };
@@ -36,6 +38,10 @@ pub struct TrafficConfig {
     #[serde(default, with = "humantime_serde")]
     #[schemars(schema_with = "crate::schema::duration_text")]
     pub warmup: Option<Duration>,
+    /// How the rate moves during the run: a `ramp`, a `spike` or `bursty` arrivals, each a
+    /// multiplier on `rps`. Left out, the stream is steady.
+    #[serde(default)]
+    pub shape: Option<ShapeConfig>,
 }
 
 /// One endpoint in a profile's mix.
@@ -171,5 +177,5 @@ pub fn check_profile(name: &str, p: &TrafficConfig) -> Result<(), Located> {
             "warmup must be shorter than the duration".to_string(),
         ));
     }
-    Ok(())
+    p.shape.as_ref().map_or(Ok(()), |s| check_shape(name, s))
 }
