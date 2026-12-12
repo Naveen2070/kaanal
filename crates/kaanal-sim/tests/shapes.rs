@@ -10,7 +10,7 @@
 
 use kaanal_core::chain::{EndpointsInput, RouteSpec, compile};
 use kaanal_core::{ChaosState, Config, Topology};
-use kaanal_sim::{Shape, SimConfig, SimReport, Stream, run};
+use kaanal_sim::{Shape, SimConfig, SimReport, Stream, run, summarize};
 use std::time::Duration;
 
 fn secs(s: u64) -> Duration {
@@ -232,4 +232,77 @@ fn a_shape_the_engine_cannot_draw_is_refused() {
         let e = arrivals(10.0, shape, 10, 1).unwrap_err();
         assert!(e.contains(text), "{shape:?}: {e}");
     }
+}
+
+#[test]
+fn the_mean_multiplier_over_a_window_is_the_closed_form() {
+    let close = |a: f64, b: f64| (a - b).abs() < 1e-9;
+    // a ramp 0.2 to 1.8 over 200 s: the mean of a line is its midpoint value
+    let ramp = Shape::Ramp { from: 0.2, to: 1.8 };
+    assert!(close(ramp.mean_over(0.0, 200.0, 200.0), 1.0));
+    assert!(close(ramp.mean_over(100.0, 200.0, 200.0), 1.4));
+    // a spike of 5x for 10 s inside a 100 s window: (10 * 5 + 90) / 100
+    let spike = Shape::Spike {
+        at: secs(50),
+        hold: secs(10),
+        factor: 5.0,
+    };
+    assert!(close(spike.mean_over(0.0, 100.0, 100.0), 1.4));
+    // a window that cuts the spike in half, and one that misses it
+    assert!(close(
+        spike.mean_over(55.0, 100.0, 100.0),
+        (5.0 * 5.0 + 40.0) / 45.0
+    ));
+    assert!(close(spike.mean_over(60.0, 100.0, 100.0), 1.0));
+    let bursty = Shape::Bursty {
+        factor: 8.0,
+        high: secs(1),
+        low: secs(4),
+    };
+    assert!(close(bursty.mean_over(10.0, 100.0, 100.0), 1.0));
+    assert!(close(Shape::Steady.mean_over(0.0, 1.0, 1.0), 1.0));
+}
+
+#[test]
+fn a_report_expects_the_rate_the_shape_actually_offers() {
+    // 100/s ramping 0.2 to 1.8 over 100 s, reported after a 10 s warmup: the mean offered rate is
+    // 100 * (0.2 + 1.6 * 0.55) = 108, not 100, and the measured visits must agree with it
+    let t = Topology::build(
+        &Config::from_yaml(
+            "version: 1\nnodes:\n  gw: { type: gateway }\n  app: { type: service, concurrency: 512, proc: 1ms }\nedges:\n  - { from: gw, to: app }\n",
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let e = compile(
+        &t,
+        &[RouteSpec::inferred("GET /x", t.id("app").unwrap())],
+        EndpointsInput::default(),
+    )
+    .unwrap();
+    let cfg = SimConfig {
+        streams: vec![Stream {
+            endpoint_key: "GET /x".into(),
+            rate_per_s: 100.0,
+            shape: Shape::Ramp { from: 0.2, to: 1.8 },
+            req_bytes: 0,
+            resp_bytes: 0,
+        }],
+        duration: secs(100),
+        warmup: secs(10),
+        seed: 2,
+    };
+    let rep = run(&t, &e, &ChaosState::default(), &cfg).unwrap();
+    let sum = summarize(&t, &e, &cfg, &rep);
+    let app = sum.nodes.iter().find(|n| n.name == "app").unwrap();
+    assert!(
+        off(app.expected_visits_per_s, 108.0) < 0.001,
+        "{}",
+        app.expected_visits_per_s
+    );
+    assert!(
+        off(app.visits_per_s, app.expected_visits_per_s) < 0.04,
+        "{}",
+        app.visits_per_s
+    );
 }
