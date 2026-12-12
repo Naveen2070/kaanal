@@ -890,3 +890,30 @@ fn without_the_https_feature_an_https_url_is_a_usage_error() {
     assert!(stderr(&o).contains("'https' feature"), "{}", stderr(&o));
     assert_eq!(listing(&dir), ["openapi.yaml"]);
 }
+
+#[test]
+fn a_missing_spec_error_points_at_studio() {
+    let dir = project("nospec-hint");
+    let o = init(&dir, &["--yes"]);
+    assert_eq!(o.status.code(), Some(64), "{}", stderr(&o));
+    assert!(stderr(&o).contains("kaanal studio"), "{}", stderr(&o));
+}
+
+#[test]
+fn an_existing_config_error_says_what_to_run() {
+    let dir = project("exists-hint");
+    assert!(init(&dir, &["openapi.yaml", "--yes"]).status.success());
+    let o = init(&dir, &["openapi.yaml", "--yes"]);
+    assert_eq!(o.status.code(), Some(64), "{}", stderr(&o));
+    assert!(stderr(&o).contains("kaanal up"), "{}", stderr(&o));
+    assert!(stderr(&o).contains("--force"), "{}", stderr(&o));
+}
+
+#[test]
+fn a_missing_config_error_lists_ways_to_start() {
+    let dir = project("missing-config");
+    let o = bin().arg("validate").current_dir(&dir).output().unwrap();
+    assert!(!o.status.success());
+    let e = stderr(&o);
+    assert!(e.contains("kaanal studio") && e.contains("kaanal init"), "{e}");
+}
