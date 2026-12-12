@@ -17,12 +17,12 @@ traffic:
       - { endpoint: "POST /orders", weight: 10, req_bytes: 2048, resp_bytes: 512 }
 ```
 
-| Field      | Meaning                                                                |
-| ---------- | ---------------------------------------------------------------------- |
-| `rps`      | Total requests per second, 0.000001 to 1000000.                        |
-| `journeys` | The mix: 1 to 64 entries. Each gets `rps × weight ÷ sum of weights`.   |
-| `duration` | Simulated time of a run (default 60s). A run request may override it.  |
-| `warmup`   | Simulated time before results count (default a tenth of the duration). |
+| Field      | Meaning                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| `rps`      | Total requests per second, 0.000001 to 1000000.                                                           |
+| `journeys` | The mix: 1 to 64 entries. Each gets `rps × weight ÷ sum of weights`.                                      |
+| `duration` | Simulated time of a run (default 60s). A run request may override it.                                     |
+| `warmup`   | Simulated time before results count (default a tenth of the duration).                                    |
 | `shape`    | How the rate moves during the run: `ramp`, `spike` or `bursty` (see below). Left out, the load is steady. |
 
 ## Journeys & payload sizes
@@ -67,11 +67,11 @@ traffic:
     journeys: [{ endpoint: "GET /products" }]
 ```
 
-| Shape    | Fields                    | What it does                                                                                                                                                                                                                  |
-| -------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ramp`   | `from`, `to`              | The rate changes in a straight line from `from × rps` at the start of the run to `to × rps` at its end. Each is 0 to 100, and not both 0. The warm-up is part of the run, so a ramp up spends its first stretch below `rps`. |
-| `spike`  | `at`, `hold`, `factor`    | The rate is `rps`, except for `hold` (1ms to 1h) from `at`, when it is `factor × rps` (1 to 100).                                                                                                                              |
-| `bursty` | `factor`, `high`, `low`   | The stream alternates between bursts and lulls whose lengths are random with means `high` and `low` (each 1ms to 1h). A burst is `factor` times faster than a lull, and both are scaled so **the long-run average stays `rps`**. |
+| Shape    | Fields                  | What it does                                                                                                                                                                                                                     |
+| -------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ramp`   | `from`, `to`            | The rate changes in a straight line from `from × rps` at the start of the run to `to × rps` at its end. Each is 0 to 100, and not both 0. The warm-up is part of the run, so a ramp up spends its first stretch below `rps`.     |
+| `spike`  | `at`, `hold`, `factor`  | The rate is `rps`, except for `hold` (1ms to 1h) from `at`, when it is `factor × rps` (1 to 100).                                                                                                                                |
+| `bursty` | `factor`, `high`, `low` | The stream alternates between bursts and lulls whose lengths are random with means `high` and `low` (each 1ms to 1h). A burst is `factor` times faster than a lull, and both are scaled so **the long-run average stays `rps`**. |
 
 `bursty` is a two-state Markov-modulated Poisson process (MMPP): the same average load as a steady stream, but it arrives in clumps, so queues fill and the tail latency (p95 and p99) is worse than a steady stream of the same size would show. It is the quickest way to see how much headroom your system really needs. Expect a short run to land away from the average, because a few bursts decide it; use a duration of several `high + low` cycles or more.
 
