@@ -121,3 +121,83 @@ fn duration_and_warmup_are_checked_at_load() {
     }
     load("  p:\n    rps: 1\n    duration: 1h\n    warmup: 59m\n    journeys: [ { endpoint: 'GET /a' } ]\n").unwrap();
 }
+
+fn shaped(shape: &str) -> Result<Config, String> {
+    load(&format!("{OK}    shape: {shape}\n"))
+}
+
+#[test]
+fn a_profile_without_a_shape_is_steady() {
+    assert!(load(OK).unwrap().traffic["peak"].shape.is_none());
+}
+
+#[test]
+fn the_three_shapes_load() {
+    use kaanal_core::ShapeConfig::{Bursty, Ramp, Spike};
+    let s = |t: &str| shaped(t).unwrap().traffic["peak"].shape.unwrap();
+    assert_eq!(
+        s("{ kind: ramp, from: 0.1, to: 2 }"),
+        Ramp { from: 0.1, to: 2.0 }
+    );
+    assert_eq!(
+        s("{ kind: spike, at: 20s, hold: 5s, factor: 4 }"),
+        Spike {
+            at: Duration::from_secs(20),
+            hold: Duration::from_secs(5),
+            factor: 4.0
+        }
+    );
+    assert_eq!(
+        s("{ kind: bursty, factor: 5, high: 2s, low: 8s }"),
+        Bursty {
+            factor: 5.0,
+            high: Duration::from_secs(2),
+            low: Duration::from_secs(8)
+        }
+    );
+}
+
+#[test]
+fn a_bad_shape_is_refused_with_a_reason() {
+    for (shape, text) in [
+        ("{ kind: ramp, from: -1, to: 1 }", "between 0 and 100"),
+        ("{ kind: ramp, from: 0, to: 0 }", "cannot both be 0"),
+        ("{ kind: ramp, from: 1, to: 101 }", "between 0 and 100"),
+        ("{ kind: spike, at: 1s, hold: 0s, factor: 2 }", "1ms and 1h"),
+        (
+            "{ kind: spike, at: 1s, hold: 1s, factor: 0.5 }",
+            "between 1 and 100",
+        ),
+        (
+            "{ kind: bursty, factor: 2, high: 1us, low: 1s }",
+            "1ms and 1h",
+        ),
+        (
+            "{ kind: bursty, factor: 2, high: 1s, low: 2h }",
+            "1ms and 1h",
+        ),
+        (
+            "{ kind: bursty, factor: .nan, high: 1s, low: 1s }",
+            "between 1 and 100",
+        ),
+    ] {
+        let e = shaped(shape).unwrap_err();
+        assert!(e.contains(text), "{shape}: {e}");
+    }
+}
+
+#[test]
+fn an_unknown_kind_or_key_is_refused() {
+    assert!(shaped("{ kind: sine }").is_err());
+    assert!(shaped("{ kind: ramp, from: 1, to: 2, extra: 1 }").is_err());
+    assert!(shaped("{ from: 1, to: 2 }").is_err());
+}
+
+#[test]
+fn the_schema_describes_the_shape() {
+    let s = config_schema().to_string();
+    assert!(
+        s.contains("ramp") && s.contains("spike") && s.contains("bursty"),
+        "no shape in schema"
+    );
+}
