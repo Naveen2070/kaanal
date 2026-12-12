@@ -440,6 +440,7 @@ fn the_generated_peak_profile_runs_in_the_simulator() {
             .map(|j| Stream {
                 endpoint_key: endpoint_key(&j.endpoint).unwrap(),
                 rate_per_s: p.rps * j.weight / total,
+                shape: kaanal_sim::Shape::Steady,
                 req_bytes: 0,
                 resp_bytes: 0,
             })
@@ -484,6 +485,7 @@ fn sim_p50_ms(dir: &Path, key: &str) -> f64 {
         streams: vec![Stream {
             endpoint_key: key.into(),
             rate_per_s: 1.0,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes: 0,
             resp_bytes: 0,
         }],

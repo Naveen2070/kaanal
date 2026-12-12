@@ -365,6 +365,7 @@ pub(crate) fn price_cfg(base: &SimConfig, k: f64) -> SimConfig {
         .iter()
         .map(|s| Stream {
             rate_per_s: s.rate_per_s * k,
+            shape: kaanal_sim::Shape::Steady,
             ..s.clone()
         })
         .collect();
@@ -534,6 +535,7 @@ nodes:
             streams: vec![Stream {
                 endpoint_key: "GET /a".into(),
                 rate_per_s: 100.0,
+                shape: kaanal_sim::Shape::Steady,
                 req_bytes: 1,
                 resp_bytes: 2,
             }],

@@ -103,6 +103,7 @@ fn the_balanced_tier_starter_runs_through_the_balancer_and_spreads_over_the_copi
         streams: vec![kaanal_sim::Stream {
             endpoint_key: "GET /items".into(),
             rate_per_s: 150.0,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes: 0,
             resp_bytes: 0,
         }],

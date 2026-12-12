@@ -15,6 +15,7 @@ fn stream(key: &str, rate: f64, req: u64) -> Stream {
     Stream {
         endpoint_key: key.into(),
         rate_per_s: rate,
+        shape: kaanal_sim::Shape::Steady,
         req_bytes: req,
         resp_bytes: 0,
     }

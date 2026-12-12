@@ -16,6 +16,7 @@ fn streams_name_compiled_endpoints() {
         streams: vec![Stream {
             endpoint_key: key.into(),
             rate_per_s: 10.0,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes: 0,
             resp_bytes: 0,
         }],
@@ -54,6 +55,7 @@ fn hop_budget_counts_chain_length() {
         streams: vec![Stream {
             endpoint_key: "GET /x".into(),
             rate_per_s: 1.0,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes: 0,
             resp_bytes: 0,
         }],
@@ -85,6 +87,7 @@ fn hop_budget_sums_streams_and_skips_warmup() {
         rate_per_s,
         req_bytes: 0,
         resp_bytes: 0,
+        shape: kaanal_sim::Shape::Steady,
     };
     let cfg = |streams, warmup| SimConfig {
         streams,

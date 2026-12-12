@@ -359,6 +359,7 @@ pub(super) mod tests {
             streams: vec![Stream {
                 endpoint_key: "GET /x".into(),
                 rate_per_s: 1.0,
+                shape: kaanal_sim::Shape::Steady,
                 req_bytes: 0,
                 resp_bytes: 0,
             }],
