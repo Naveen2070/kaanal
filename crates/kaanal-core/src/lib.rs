@@ -52,7 +52,8 @@ pub use chaos::{
 pub use config::{
     BreakerConfig, Budget, ChaosEntry, Config, ConfigError, Determinism, EdgeRef, EndpointConfig,
     EndpointsConfig, Hold, JourneyConfig, NodeKind, RetryConfig, ScenarioConfig, SeedSource,
-    TrafficConfig, check_profile, parse_scenario, preprocess, strip_bom, valid_locale_tag,
+    ShapeConfig, TrafficConfig, check_profile, parse_scenario, preprocess, strip_bom,
+    valid_locale_tag,
 };
 pub use diagnostics::{Located, PathSeg};
 pub use dist::Dist;
