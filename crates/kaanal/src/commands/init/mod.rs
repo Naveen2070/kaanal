@@ -21,6 +21,23 @@ const CONFIG: &str = "kaanal.yaml";
 const TEMP: &str = "kaanal.yaml.tmp";
 /// Node names `render_config` already uses; a service may not take one.
 const RESERVED: [&str; 3] = ["gateway", "database", "cache"];
+/// The spec question; an empty answer starts an empty Studio instead.
+const SPEC_PROMPT: &str = "OpenAPI spec path or URL (press Enter to start with an empty Studio)";
+/// Said when there is no spec and nobody to ask (a script, `--yes`, piped input).
+const NO_SPEC: &str = "init needs an OpenAPI file to build a starter project from, e.g. `kaanal init openapi.yaml`.\n\
+    No spec yet? Run `kaanal studio` to start with an empty canvas and build your system in the browser.";
+/// Said when `kaanal.yaml` is already there.
+const EXISTS: &str = "kaanal.yaml already exists in this folder, so init will not overwrite it.\n\
+    To run it: `kaanal up`. To replace it with a new one: `kaanal init <spec> --force`.";
+
+/// **Private.** What `kaanal init` asks its caller to do next.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Next {
+    /// A project was written; nothing more to do.
+    Done,
+    /// No spec was given: start an empty Studio, as `kaanal studio` does.
+    Studio,
+}
 
 /// **Private.** `kaanal init` arguments. A flag answers its prompt, so nothing is asked for it.
 #[derive(clap::Args)]
@@ -255,6 +272,7 @@ fn resolve_spec(arg: &str, force: bool) -> Result<(String, Option<Saved>), Fail>
 
 /// **Private.** Flags first, then prompts (only when `interactive` and not `--yes`), then defaults;
 /// every value is validated before it can reach the file.
+#[cfg(test)]
 fn gather(
     a: &InitArgs,
     input: &mut impl BufRead,
@@ -264,13 +282,23 @@ fn gather(
     let prompting = interactive && !a.yes;
     let spec = match &a.spec {
         Some(s) => s.clone(),
-        None if prompting => ask(prompts, input, "OpenAPI spec path or URL", "")?,
+        None if prompting => ask(prompts, input, SPEC_PROMPT, "")?,
         None => String::new(),
     };
+    gather_with(a, spec, input, prompts, interactive)
+}
+
+/// **Private.** The rest of [`gather`], once the spec answer is known.
+fn gather_with(
+    a: &InitArgs,
+    spec: String,
+    input: &mut impl BufRead,
+    prompts: &mut impl Write,
+    interactive: bool,
+) -> Result<Params, Fail> {
+    let prompting = interactive && !a.yes;
     if spec.is_empty() {
-        return Err(Fail::usage(
-            "init needs an OpenAPI file: kaanal init openapi.yaml",
-        ));
+        return Err(Fail::usage(NO_SPEC));
     }
     // A bad URL is a usage error before any question; it is fetched only once all are answered.
     if fetch::is_url(&spec) {
@@ -386,13 +414,22 @@ pub fn init(
     prompts: &mut impl Write,
     out: &mut impl Write,
     interactive: bool,
-) -> Result<(), Fail> {
+) -> Result<Next, Fail> {
     if Path::new(CONFIG).exists() && !a.force {
-        return Err(Fail::usage(format!(
-            "{CONFIG} already exists; pass --force to overwrite it"
-        )));
+        return Err(Fail::usage(EXISTS));
     }
-    let mut p = gather(a, input, prompts, interactive)?;
+    let spec = match &a.spec {
+        Some(s) => s.clone(),
+        None if interactive && !a.yes => {
+            let answer = ask(prompts, input, SPEC_PROMPT, "")?;
+            if answer.is_empty() {
+                return Ok(Next::Studio);
+            }
+            answer
+        }
+        None => String::new(),
+    };
+    let mut p = gather_with(a, spec, input, prompts, interactive)?;
     let saved;
     (p.spec, saved) = resolve_spec(&p.spec, a.force)?;
     let spec = Path::new(&p.spec);
@@ -439,7 +476,7 @@ pub fn init(
         let _ = writeln!(out, "{}", p.style.summary());
         let _ = writeln!(out, "Next: kaanal up");
     });
-    Ok(())
+    Ok(Next::Done)
 }
 
 #[cfg(test)]

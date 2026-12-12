@@ -82,7 +82,7 @@ pub(crate) enum Cmd {
         #[arg(value_enum, default_value_t = SchemaKind::Config)]
         kind: SchemaKind,
     },
-    /// Create a starter kaanal.yaml (estimated timings, queues, endpoints) from an `OpenAPI` 3.0 file
+    /// Create a starter kaanal.yaml from an `OpenAPI` 3.0 file; with no file, start an empty Studio
     Init(init::InitArgs),
     /// Run a demo shop with a chaos bar in your browser (writes only .kaanal/; Ctrl-C to stop)
     Demo(demo::DemoArgs),

@@ -11,6 +11,8 @@ kaanal init openapi.yaml
 kaanal up
 ```
 
+No OpenAPI file yet? Run `kaanal init` in a terminal and press Enter at the first question: it starts an empty Studio, the same as [`kaanal studio`](/docs/reference/cli/), where you build your system in the browser. In a script (or with `--yes`) there is nothing to ask, so `init` without a file stops and points you at `kaanal studio`.
+
 It writes `kaanal.yaml` in the current folder: a gateway, one service that serves your spec, a database and a cache, with starting numbers for slots, queues and times, and an `endpoints:` block with one entry per route of your spec, so a request takes a realistic time instead of about 0 ms. **Every number is an estimate** for a small deployment (the same starting numbers as Studio's new nodes), labelled so in comments in the file. Edit freely; change `kaanal.yaml` and the Studio shows what you chose.
 
 | Node            | What `init` writes                                                                                                                                                                                                           |
