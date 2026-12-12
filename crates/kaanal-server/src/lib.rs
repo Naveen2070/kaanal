@@ -32,6 +32,7 @@ mod selfcheck;
 mod shutdown;
 mod sim;
 mod site;
+mod starter;
 mod state;
 mod wire;
 
@@ -60,6 +61,7 @@ pub use log::{
     ChainErrorRec, Filter, HopRec, IdGen, LOG_CAP, LogEntry, LogRing, Lookup, MAX_HOPS, MAX_TRACE,
     Page, StatusMatch, client_id, format_id, matches, parse_id,
 };
+pub use starter::{Params as StarterParams, SCHEMA_HEADER, Style, render_config};
 
 /// Options for [`serve`].
 pub struct ServeOpts {
@@ -371,6 +373,11 @@ fn router(st: Arc<state::AppState>) -> Router {
         .route("/__kaanal/draft/save", post(control::save_draft))
         .route("/__kaanal/draft/reload", post(control::reload_draft))
         .route("/__kaanal/openapi/skeleton", get(control::get_skeleton))
+        .route(
+            "/__kaanal/openapi/import",
+            post(control::post_import)
+                .layer(DefaultBodyLimit::max(control::MAX_SPEC_BYTES * 2 + 4096)),
+        )
         .route("/__kaanal/sample", post(control::post_sample))
         .route("/__kaanal/sim/run", post(control::post_run))
         .route("/__kaanal/sim/sweep", post(control::post_sweep))

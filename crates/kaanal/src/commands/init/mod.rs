@@ -7,16 +7,12 @@ use std::path::Path;
 
 mod fetch;
 mod gitignore;
-mod render;
 
 pub use gitignore::ignore_state_dir;
-use render::{Style, render_config};
+use kaanal_server::{StarterParams as Params, Style, render_config};
 
 use crate::{Fail, err, load, located_err, output};
 
-/// Written at the top of the config so editors offer completion (R1.15, `kaanal schema`).
-const SCHEMA_HEADER: &str =
-    "# yaml-language-server: $schema=https://kaanal.naveenr.in/schema/v1.json";
 const CONFIG: &str = "kaanal.yaml";
 const TEMP: &str = "kaanal.yaml.tmp";
 /// Node names `render_config` already uses; a service may not take one.
@@ -62,16 +58,6 @@ pub struct InitArgs {
     /// What a slot covers: event-loop or thread-per-request (default: event-loop)
     #[arg(long)]
     server_style: Option<String>,
-}
-
-/// **Private.** Everything `render_config` needs, already validated.
-#[derive(Debug)]
-pub struct Params {
-    pub service: String,
-    pub port: u16,
-    pub locale: String,
-    pub spec: String,
-    pub style: Style,
 }
 
 /// **Private.** `^[a-z][a-z0-9_-]{0,31}$`, hand-checked: the only text that goes into YAML
