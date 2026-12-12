@@ -118,6 +118,31 @@ impl Shape {
         (factor * lull, lull)
     }
 
+    /// The mean multiplier over `from..to` seconds of a run of `total` seconds: the closed form
+    /// for a ramp and a spike, 1 for a steady stream and for bursty arrivals (their long-run
+    /// mean, by construction). What a report compares the measured rate with.
+    #[must_use]
+    pub fn mean_over(&self, from: f64, to: f64, total: f64) -> f64 {
+        if to <= from {
+            return 1.0;
+        }
+        match *self {
+            Shape::Steady | Shape::Bursty { .. } => 1.0,
+            Shape::Ramp { .. } => {
+                // the line is exact at its two ends, so its mean is the value at the midpoint
+                self.at((from + to) / 2.0, total)
+            }
+            Shape::Spike { at, hold, factor } => {
+                let (s, e) = (
+                    at.as_secs_f64().max(from),
+                    (at + hold).as_secs_f64().min(to),
+                );
+                let inside = (e - s).max(0.0);
+                (inside * factor + (to - from - inside)) / (to - from)
+            }
+        }
+    }
+
     /// The multiplier at `t` seconds into a run of `total` seconds (a ramp and a spike only).
     fn at(&self, t: f64, total: f64) -> f64 {
         match *self {

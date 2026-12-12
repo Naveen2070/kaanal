@@ -107,6 +107,15 @@ pub(super) fn pipe_summaries(
     pipes
 }
 
+/// **Private.** The mean of a stream's shape over the reported window (warmup to the end of the run).
+fn mean_multiplier(s: &crate::Stream, cfg: &SimConfig) -> f64 {
+    s.shape.mean_over(
+        cfg.warmup.as_secs_f64(),
+        cfg.duration.as_secs_f64(),
+        cfg.duration.as_secs_f64(),
+    )
+}
+
 /// **Private.** Each stream's endpoint with its request rate (a stream with no such endpoint is
 /// left out).
 pub(super) fn mix_of(endpoints: &Endpoints, cfg: &SimConfig) -> Vec<(Arc<Endpoint>, f64)> {
@@ -115,7 +124,7 @@ pub(super) fn mix_of(endpoints: &Endpoints, cfg: &SimConfig) -> Vec<(Arc<Endpoin
         .filter_map(|s| {
             endpoints
                 .get(&s.endpoint_key)
-                .map(|e| (Arc::clone(e), s.rate_per_s))
+                .map(|e| (Arc::clone(e), s.rate_per_s * mean_multiplier(s, cfg)))
         })
         .collect()
 }
