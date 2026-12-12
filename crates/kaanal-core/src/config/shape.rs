@@ -13,7 +13,7 @@ pub const MAX_SPAN: Duration = Duration::from_secs(3600);
 
 /// How the arrival rate of a profile moves over the run (a multiplier on `rps`).
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, JsonSchema)]
-#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+#[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ShapeConfig {
     /// The rate climbs (or falls) in a straight line from `from` times `rps` at the start of the
     /// run to `to` times `rps` at its end. Arrivals stay Poisson at each instant.
