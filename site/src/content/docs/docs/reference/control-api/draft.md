@@ -29,6 +29,8 @@ The draft is the text of `kaanal.yaml` being edited, kept apart from the running
 | **`layout_dirty`**                  | `true` when positions or canvas notes differ from `kaanal.layout.json` (neither makes `dirty` true).                                                                                                                                                                                         |
 | **`kind_defaults`** / `kinds`       | Per-kind defaults Studio creates, plus engine rules (`[{ "kind": "gateway", "callees": [...], "service_time": true }, ...]`). Studio only offers wires `callees` allows and shows a Time box only when `service_time` is `true` (`storage` is `false`: it uses `first_byte` + `throughput`). |
 
+`POST /__kaanal/openapi/import` takes `{ "spec": "<OpenAPI 3.0 text, YAML or JSON, at most 4 MiB>", "name": "shop.yaml" }` (`name` is optional: `openapi.yaml`, or `openapi.json` for JSON text), saves the spec in the project folder and answers `{ "text", "spec_file", "routes" }`: the starter project for it, the same one `kaanal init` writes, ready for `PUT /__kaanal/draft`. It never overwrites a file (`409`), a name must be letters, digits, `.`, `_` or `-` ending in `.yaml`, `.yml` or `.json` (`400`), a file that is not a usable OpenAPI 3.0 spec or has no paths is `422` with the loader's message, and a refused import leaves no file behind. It shares the `429` limit of samples and skeletons.
+
 `GET /__kaanal/demo` returns `{ "text": ... }`, Studio's self-contained starter system (no spec or site file; includes a `peak` profile).
 
 ## Updating the draft (`PUT /__kaanal/draft`)

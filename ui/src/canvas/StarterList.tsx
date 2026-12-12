@@ -2,11 +2,13 @@
 // sketch of the system, its name, a line on what it is and a line on what to try (cut short; the
 // round button beside it opens the whole line). Two columns when the box is wide enough (by the
 // box's own width, not the window's), one otherwise; the list scrolls inside its box, which the
-// canvas keeps between the top bar and the toolbar. A refusal is shown under the list; nothing is
+// canvas keeps between the top bar and the toolbar. "Import OpenAPI file" has the server save a
+// spec and build the same starter `kaanal init` writes. A refusal is shown under the list; nothing is
 // lost, the draft was empty.
 
-import { Info } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { FileUp, Info } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { api } from "../data/api/client";
 import { useDraft } from "../data/store/draft";
 import { StarterSketch } from "./StarterSketch";
 import { STARTERS } from "./starters";
@@ -17,6 +19,21 @@ export function StarterList({ action }: { action?: ReactNode }) {
   const [problem, setProblem] = useState<string | null>(null);
   /** The card whose whole "Try" line is open. */
   const [open, setOpen] = useState<string | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  /** Reads an OpenAPI file, has the server save it and build the starter for it, and takes that as the draft. */
+  const importFile = async (file: File) => {
+    setBusy("import");
+    setProblem(null);
+    try {
+      const { text } = await api.importOpenapi(await file.text(), file.name);
+      const ok = await replaceText(text);
+      if (!ok) setProblem(useDraft.getState().error ?? "That system was refused.");
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  };
   const load = async (id: string) => {
     const starter = STARTERS.find((s) => s.id === id);
     if (!starter) return;
@@ -35,6 +52,27 @@ export function StarterList({ action }: { action?: ReactNode }) {
     <div className="pointer-events-auto @container flex max-h-full min-h-0 w-[min(46rem,100%)] flex-col rounded-2xl border border-border bg-sheet p-3 text-sm shadow-float">
       <div className="mb-2.5 flex shrink-0 items-center gap-2.5">
         <h2 className="m-0 flex-1 text-sm font-semibold">Start from a system</h2>
+        <input
+          ref={picker}
+          type="file"
+          accept=".yaml,.yml,.json,application/json"
+          aria-label="OpenAPI file"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void importFile(file);
+          }}
+        />
+        <button
+          type="button"
+          disabled={busy !== null}
+          onClick={() => picker.current?.click()}
+          className="flex items-center gap-1.5 rounded-lg border border-control px-2.5 py-1 text-xs font-medium hover:bg-raised disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          <FileUp size={13} aria-hidden />
+          Import OpenAPI file
+        </button>
         {action}
       </div>
       <ul className="m-0 grid min-h-0 list-none grid-cols-1 auto-rows-fr gap-2 overflow-y-auto p-0.5 @min-[35rem]:grid-cols-2">
