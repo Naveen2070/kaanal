@@ -4,8 +4,8 @@
 use std::time::Duration;
 
 use axum::http::StatusCode;
-use kaanal_core::{JourneyConfig, TrafficConfig, check_profile, endpoint_key};
-use kaanal_sim::{SimConfig, Stream};
+use kaanal_core::{JourneyConfig, ShapeConfig, TrafficConfig, check_profile, endpoint_key};
+use kaanal_sim::{Shape, SimConfig, Stream};
 
 use super::sample;
 use crate::generation::Generation;
@@ -94,8 +94,17 @@ impl Planned {
     }
 }
 
+/// The simulator's shape for a profile's `shape:`.
+fn shape_of(s: ShapeConfig) -> Shape {
+    match s {
+        ShapeConfig::Ramp { from, to } => Shape::Ramp { from, to },
+        ShapeConfig::Spike { at, hold, factor } => Shape::Spike { at, hold, factor },
+        ShapeConfig::Bursty { factor, high, low } => Shape::Bursty { factor, high, low },
+    }
+}
+
 /// One journey as a stream of `rate` requests per second.
-fn stream(g: &Generation, j: &JourneyConfig, rate: f64) -> Result<Stream, SimError> {
+fn stream(g: &Generation, j: &JourneyConfig, rate: f64, shape: Shape) -> Result<Stream, SimError> {
     let key = endpoint_key(&j.endpoint).map_err(bad)?;
     if g.endpoints.get(&key).is_none() {
         return Err(bad(format!(
@@ -108,6 +117,7 @@ fn stream(g: &Generation, j: &JourneyConfig, rate: f64) -> Result<Stream, SimErr
         req_bytes: j.req_bytes.unwrap_or(0),
         endpoint_key: key,
         rate_per_s: rate,
+        shape,
     })
 }
 
@@ -163,6 +173,7 @@ pub(crate) fn to_sim(g: &Generation, req: &RunRequest) -> Result<Planned, SimErr
         return Err(bad("warmup must be shorter than the duration"));
     }
     let seed = req.seed.unwrap_or(g.seed);
+    let shape = p.shape.map_or(Shape::Steady, shape_of);
     let total: f64 = p.journeys.iter().map(|j| j.weight).sum();
     if !total.is_finite() {
         return Err(bad(
@@ -173,7 +184,7 @@ pub(crate) fn to_sim(g: &Generation, req: &RunRequest) -> Result<Planned, SimErr
         .journeys
         .iter()
         // weight over total first: rps times a huge weight would overflow on its own
-        .map(|j| stream(g, j, p.rps * (j.weight / total)))
+        .map(|j| stream(g, j, p.rps * (j.weight / total), shape))
         .collect::<Result<Vec<_>, _>>()?;
     let fill = p
         .journeys

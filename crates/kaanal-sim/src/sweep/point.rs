@@ -41,6 +41,7 @@ pub(crate) fn point_cfg(
         .iter()
         .map(|s| Stream {
             rate_per_s: s.rate_per_s * k,
+            shape: crate::Shape::Steady,
             ..s.clone()
         })
         .collect();
@@ -129,6 +130,7 @@ mod tests {
         Stream {
             endpoint_key: key.into(),
             rate_per_s: rate,
+            shape: crate::Shape::Steady,
             req_bytes: 100,
             resp_bytes: 2000,
         }

@@ -9,12 +9,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use kaanal_core::replay::{Engine, EngineError, FailCause};
-use kaanal_core::{
-    ChainRequest, Dist, EffectiveChaos, Endpoint, Topology, sample_plan, stable_hash,
-};
+use kaanal_core::{ChainRequest, EffectiveChaos, Endpoint, Topology, sample_plan, stable_hash};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
+use crate::arrivals::Arrivals;
 use crate::{Cause, NodeStats, RequestRecord, SimConfig, SimReport};
 
 /// **Private.** Low bits of a request tag hold the stream's request counter, high bits the stream.
@@ -22,16 +21,6 @@ const TAG_BITS: u32 = 48;
 
 /// **Private.** The error text of a clock overflow.
 const OVERFLOW: &str = "simulated clock overflow (about 584 years): the workload queues for too long, lower the rate or the service times";
-
-/// **Private.** One stream's arrival RNG, gap distribution and request counter.
-struct Arrivals {
-    /// Seeded from `(seed, "arrivals", endpoint_key)`.
-    rng: ChaCha8Rng,
-    /// Exponential with mean `1 / rate_per_s`.
-    gap: Dist,
-    /// Next request counter.
-    n: u64,
-}
 
 /// **Private.** Duration → virtual nanoseconds. Validation (duration ≤ 365 days, every
 /// service/net/chaos time ≤ 10 h) keeps each value far below `u64::MAX`.
@@ -49,10 +38,10 @@ fn schedule(
     base: u64,
     end: u64,
 ) -> Result<(), String> {
-    let a = &mut arrivals[s];
-    let gap = nanos(a.gap.sample(&mut a.rng));
-    let at = base.checked_add(gap).ok_or_else(|| OVERFLOW.to_string())?;
-    if at < end {
+    let next = arrivals[s]
+        .next(base, end)
+        .map_err(|()| OVERFLOW.to_string())?;
+    if let Some(at) = next {
         pending.push(Reverse((at, engine.stamp(), s)));
     }
     Ok(())
@@ -73,16 +62,17 @@ pub(crate) fn simulate(
     let mut arrivals: Vec<Arrivals> = cfg
         .streams
         .iter()
-        .map(|s| Arrivals {
-            rng: ChaCha8Rng::seed_from_u64(stable_hash(&[
-                &cfg.seed.to_le_bytes(),
-                b"arrivals",
-                s.endpoint_key.as_bytes(),
-            ])),
-            gap: Dist::Exp {
-                mean: Duration::from_secs_f64(1.0 / s.rate_per_s),
-            },
-            n: 0,
+        .map(|s| {
+            Arrivals::new(
+                ChaCha8Rng::seed_from_u64(stable_hash(&[
+                    &cfg.seed.to_le_bytes(),
+                    b"arrivals",
+                    s.endpoint_key.as_bytes(),
+                ])),
+                s.rate_per_s,
+                s.shape,
+                cfg.duration,
+            )
         })
         .collect();
     // (time, seq, stream): the next arrival of each stream.
@@ -305,6 +295,7 @@ mod tests {
             streams: vec![Stream {
                 endpoint_key: "GET /x/{id}".into(),
                 rate_per_s: 50.0,
+                shape: crate::Shape::Steady,
                 req_bytes: 0,
                 resp_bytes: 0,
             }],

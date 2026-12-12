@@ -33,6 +33,7 @@ fn sim_with(t: &Topology, e: &Endpoints, rate: f64, requests: f64) -> SimReport 
         streams: vec![Stream {
             endpoint_key: "GET /x/{id}".into(),
             rate_per_s: rate,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes: 0,
             resp_bytes: 0,
         }],
@@ -144,6 +145,7 @@ fn a_bandwidth_link_is_a_processor_sharing_queue() {
         streams: vec![Stream {
             endpoint_key: "GET /x/{id}".into(),
             rate_per_s: lam,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes: 1000,
             resp_bytes: 0,
         }],
@@ -191,6 +193,7 @@ edges:
     let stream = |key: &str, rate: f64, bytes: u64| Stream {
         endpoint_key: key.into(),
         rate_per_s: rate,
+        shape: kaanal_sim::Shape::Steady,
         req_bytes: bytes,
         resp_bytes: 0,
     };
@@ -472,6 +475,7 @@ fn a_streamed_read_takes_the_pipeline_limit_and_shares_the_wire_as_processor_sha
             streams: vec![Stream {
                 endpoint_key: "GET /x/{id}".into(),
                 rate_per_s: lam,
+                shape: kaanal_sim::Shape::Steady,
                 req_bytes: 0,
                 resp_bytes: 1 << 20,
             }],
@@ -503,6 +507,7 @@ fn lossy_run(edge: &str, resp: u64, lam: f64, requests: f64) -> SimReport {
         streams: vec![Stream {
             endpoint_key: "GET /x/{id}".into(),
             rate_per_s: lam,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes: 0,
             resp_bytes: resp,
         }],
@@ -577,6 +582,7 @@ fn a_streamed_upload_takes_the_wire_time_and_shares_the_wire_as_processor_sharin
             streams: vec![Stream {
                 endpoint_key: "PUT /x/{id}".into(),
                 rate_per_s: lam,
+                shape: kaanal_sim::Shape::Steady,
                 req_bytes: 1 << 20,
                 resp_bytes: 0,
             }],

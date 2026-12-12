@@ -184,6 +184,7 @@ fn too_many_streams_are_rejected_not_truncated() {
         .map(|i| Stream {
             endpoint_key: format!("GET /s{i}"),
             rate_per_s: 1.0,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes: 0,
             resp_bytes: 0,
         })

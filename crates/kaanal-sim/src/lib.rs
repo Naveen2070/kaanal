@@ -8,6 +8,7 @@
 
 #![warn(missing_docs)]
 
+mod arrivals;
 mod engine;
 pub mod plan;
 mod summary;
@@ -17,6 +18,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
 
+pub use arrivals::Shape;
 pub use summary::{
     BreakerChangeSummary, BreakerSummary, Bucket, Latency, LinkSeries, LinkSummary, NodeSummary,
     ReplicaSummary, RetrySummary, Series, StreamSummary, Summary, summarize,
@@ -87,6 +89,8 @@ pub struct Stream {
     pub req_bytes: u64,
     /// Bytes of each response body.
     pub resp_bytes: u64,
+    /// How the rate moves over the run (a multiplier on `rate_per_s`); steady by default.
+    pub shape: Shape,
 }
 
 /// What to simulate.
@@ -398,6 +402,7 @@ fn validate(
                 s.rate_per_s
             ));
         }
+        s.shape.validate().map_err(|m| format!("stream {i}: {m}"))?;
         let Some(ep) = endpoints.get(&s.endpoint_key) else {
             return Err(format!("stream {i}: unknown endpoint '{}'", s.endpoint_key));
         };
@@ -411,7 +416,9 @@ fn validate(
             ));
         }
         // Only requests arriving after warmup are recorded, so only they count.
-        let a = s.rate_per_s * cfg.duration.saturating_sub(cfg.warmup).as_secs_f64();
+        // a shaped stream is sized at its peak multiplier, the most work it can ask for
+        let peak = s.rate_per_s * s.shape.peak();
+        let a = peak * cfg.duration.saturating_sub(cfg.warmup).as_secs_f64();
         arrivals += a;
         #[expect(
             clippy::cast_precision_loss,
@@ -419,7 +426,7 @@ fn validate(
         )]
         let hops = ep.chain.hops as f64;
         records += a * hops;
-        work += s.rate_per_s * cfg.duration.as_secs_f64() * hops;
+        work += peak * cfg.duration.as_secs_f64() * hops;
         out.push(Arc::clone(ep));
     }
     if records > limits.max_hop_records {

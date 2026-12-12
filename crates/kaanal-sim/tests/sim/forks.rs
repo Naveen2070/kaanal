@@ -75,6 +75,7 @@ pub(crate) fn rare() -> SimConfig {
         streams: vec![Stream {
             endpoint_key: "GET /x".into(),
             rate_per_s: 0.01,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes: 0,
             resp_bytes: 0,
         }],
@@ -260,6 +261,7 @@ fn branch_waits_under_load() {
         streams: vec![Stream {
             endpoint_key: "GET /x".into(),
             rate_per_s: 30.0,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes: 0,
             resp_bytes: 0,
         }],

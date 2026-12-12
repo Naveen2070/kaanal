@@ -196,6 +196,7 @@ fn sim_case(rows: &mut Vec<Row>, yaml: &str, (req_bytes, resp_bytes): (u64, u64)
         streams: vec![Stream {
             endpoint_key: "GET /users/{id}".into(),
             rate_per_s: 1_000.0,
+            shape: kaanal_sim::Shape::Steady,
             req_bytes,
             resp_bytes,
         }],
