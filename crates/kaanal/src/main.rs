@@ -123,6 +123,31 @@ fn no_endpoint(why: &str) -> Result<(), Fail> {
     }
 }
 
+/// **Private.** `kaanal init`: write a project from a spec, or (no spec, at a terminal) start the
+/// same empty Studio as `kaanal studio`.
+fn init_cmd(args: &init::InitArgs) -> Result<(), Fail> {
+    no_endpoint("init writes local files and takes no endpoint")?;
+    let stdin = std::io::stdin();
+    let interactive = std::io::IsTerminal::is_terminal(&stdin);
+    let next = init::init(
+        args,
+        &mut stdin.lock(),
+        &mut std::io::stderr(),
+        &mut std::io::stdout(),
+        interactive,
+    )?;
+    if next == init::Next::Studio {
+        studio(
+            Path::new("kaanal.yaml"),
+            None,
+            IpAddr::V4(Ipv4Addr::LOCALHOST),
+            false,
+        )
+    } else {
+        Ok(())
+    }
+}
+
 /// **Private.** Subcommand dispatch.
 fn run(cli: Cli) -> Result<(), Fail> {
     match cli.cmd {
@@ -138,24 +163,7 @@ fn run(cli: Cli) -> Result<(), Fail> {
             println!("ok: {}", config.display());
             Ok(())
         }
-        Cmd::Init(args) => {
-            no_endpoint("init writes local files and takes no endpoint")?;
-            let stdin = std::io::stdin();
-            let interactive = std::io::IsTerminal::is_terminal(&stdin);
-            let next = init::init(
-                &args,
-                &mut stdin.lock(),
-                &mut std::io::stderr(),
-                &mut std::io::stdout(),
-                interactive,
-            )?;
-            if next == init::Next::Studio {
-                // No spec: the same empty Studio `kaanal studio` starts.
-                studio(Path::new("kaanal.yaml"), None, IpAddr::V4(Ipv4Addr::LOCALHOST), false)
-            } else {
-                Ok(())
-            }
-        }
+        Cmd::Init(args) => init_cmd(&args),
         Cmd::Completions { shell } => {
             completions(shell);
             Ok(())

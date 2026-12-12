@@ -915,5 +915,8 @@ fn a_missing_config_error_lists_ways_to_start() {
     let o = bin().arg("validate").current_dir(&dir).output().unwrap();
     assert!(!o.status.success());
     let e = stderr(&o);
-    assert!(e.contains("kaanal studio") && e.contains("kaanal init"), "{e}");
+    assert!(
+        e.contains("kaanal studio") && e.contains("kaanal init"),
+        "{e}"
+    );
 }
