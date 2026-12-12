@@ -46,7 +46,21 @@ pub(crate) fn read_capped(f: &Path) -> String {
 /// (R6.1). Also returns the config's directory, which spec files resolve against, and
 /// the source, so later errors can be placed in it.
 pub(crate) fn load(path: &Path) -> Result<(Config, PathBuf, String), Fail> {
-    let src = std::fs::read_to_string(path).map_err(|e| err(format!("{}: {e}", path.display())))?;
+    let src = std::fs::read_to_string(path).map_err(|e| {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            err(format!(
+                "{} not found: there is no Kaanal project here yet.\n\
+                 To get started, pick one:\n  \
+                 kaanal studio            start empty and build your system in the browser\n  \
+                 kaanal init openapi.yaml create kaanal.yaml from an OpenAPI file\n  \
+                 kaanal demo              try the demo shop\n\
+                 Or point at a config elsewhere with -c PATH.",
+                path.display()
+            ))
+        } else {
+            err(format!("{}: {e}", path.display()))
+        }
+    })?;
     let cfg = Config::from_yaml(&src).map_err(|e| config_err(path, &e))?;
     let dir = path
         .parent()

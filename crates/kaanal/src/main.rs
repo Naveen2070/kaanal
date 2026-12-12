@@ -142,13 +142,19 @@ fn run(cli: Cli) -> Result<(), Fail> {
             no_endpoint("init writes local files and takes no endpoint")?;
             let stdin = std::io::stdin();
             let interactive = std::io::IsTerminal::is_terminal(&stdin);
-            init::init(
+            let next = init::init(
                 &args,
                 &mut stdin.lock(),
                 &mut std::io::stderr(),
                 &mut std::io::stdout(),
                 interactive,
-            )
+            )?;
+            if next == init::Next::Studio {
+                // No spec: the same empty Studio `kaanal studio` starts.
+                studio(Path::new("kaanal.yaml"), None, IpAddr::V4(Ipv4Addr::LOCALHOST), false)
+            } else {
+                Ok(())
+            }
         }
         Cmd::Completions { shell } => {
             completions(shell);
