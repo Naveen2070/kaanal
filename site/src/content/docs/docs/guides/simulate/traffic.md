@@ -23,6 +23,7 @@ traffic:
 | `journeys` | The mix: 1 to 64 entries. Each gets `rps × weight ÷ sum of weights`.   |
 | `duration` | Simulated time of a run (default 60s). A run request may override it.  |
 | `warmup`   | Simulated time before results count (default a tenth of the duration). |
+| `shape`    | How the rate moves during the run: `ramp`, `spike` or `bursty` (see below). Left out, the load is steady. |
 
 ## Journeys & payload sizes
 
@@ -40,8 +41,43 @@ Each journey specifies:
 
 ## How journeys execute
 
-- **Poisson arrivals:** each journey runs as an independent open stream with exponentially spaced arrivals. There are no user sessions, think time, or cart state — just the request mix.
-- **Interpreting results:** simulations are relative what-ifs, not predictions. Real traffic is burstier than Poisson, so production tails will be worse than a smooth stream shows.
+- **Poisson arrivals:** each journey runs as an independent open stream with exponentially spaced arrivals (a `shape:` changes the rate over time; it stays Poisson at each instant, or bursty for `bursty`). There are no user sessions, think time, or cart state — just the request mix.
+- **Interpreting results:** simulations are relative what-ifs, not predictions. Real traffic is burstier than Poisson, so production tails will be worse than a smooth stream shows; try a `bursty` shape to see by how much.
+
+## Load shapes
+
+A steady stream is the gentlest load there is. A `shape:` moves the rate during a run so you can see what a climb, a flash sale or bursty clients do to your queues. `rps` is the rate at multiplier 1, and the shape is a multiplier on it over the simulated time. Arrivals stay random (Poisson) at every instant, and the same `seed` repeats a run exactly.
+
+```yaml
+traffic:
+  climb:
+    rps: 100
+    duration: 5m
+    shape: { kind: ramp, from: 0.2, to: 2 }
+    journeys: [{ endpoint: "GET /products" }]
+  sale:
+    rps: 100
+    duration: 5m
+    shape: { kind: spike, at: 2m, hold: 30s, factor: 5 }
+    journeys: [{ endpoint: "GET /products" }]
+  clients:
+    rps: 100
+    duration: 5m
+    shape: { kind: bursty, factor: 6, high: 1s, low: 5s }
+    journeys: [{ endpoint: "GET /products" }]
+```
+
+| Shape    | Fields                    | What it does                                                                                                                                                                                                                  |
+| -------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ramp`   | `from`, `to`              | The rate changes in a straight line from `from × rps` at the start of the run to `to × rps` at its end. Each is 0 to 100, and not both 0. The warm-up is part of the run, so a ramp up spends its first stretch below `rps`. |
+| `spike`  | `at`, `hold`, `factor`    | The rate is `rps`, except for `hold` (1ms to 1h) from `at`, when it is `factor × rps` (1 to 100).                                                                                                                              |
+| `bursty` | `factor`, `high`, `low`   | The stream alternates between bursts and lulls whose lengths are random with means `high` and `low` (each 1ms to 1h). A burst is `factor` times faster than a lull, and both are scaled so **the long-run average stays `rps`**. |
+
+`bursty` is a two-state Markov-modulated Poisson process (MMPP): the same average load as a steady stream, but it arrives in clumps, so queues fill and the tail latency (p95 and p99) is worse than a steady stream of the same size would show. It is the quickest way to see how much headroom your system really needs. Expect a short run to land away from the average, because a few bursts decide it; use a duration of several `high + low` cycles or more.
+
+- **Reports:** the figures that compare the measured rate with the planned one (expected visits a second, the rate at which a node saturates) use the mean rate over the reported window, so a ramp up reports above `rps`.
+- **Only in runs of one profile:** `kaanal sim run` and `POST /__kaanal/sim/run` apply the shape. A sweep and the sizing planner (`sim plan`) test steady rates on purpose, to find where the system gives way, and ignore it. Live mode runs a steady stream.
+- **Size limits:** a run is checked at the shape's peak rate, so a `factor: 100` spike over a long run can be refused as too large even though its average is small.
 
 ## Generated profiles & missing profiles
 
@@ -60,5 +96,5 @@ Missing `-p` is exit `64` (usage); an unknown profile name is exit `1` (runtime)
 ## Validation rules
 
 - **Profile names:** 1–64 chars of `a-z`, `0-9`, `_`, `-`, starting with a letter or digit.
-- **Load-time checks:** endpoint keys are case-insensitive and unique per profile, `duration` is `> 0` and `<= 1h`, and `warmup < duration` (shortening `duration` via a run request resets an oversized `warmup` to `duration / 10`).
+- **Load-time checks:** endpoint keys are case-insensitive and unique per profile, `duration` is `> 0` and `<= 1h`, a `shape` has a known `kind` and numbers in range (each error names its key), and `warmup < duration` (shortening `duration` via a run request resets an oversized `warmup` to `duration / 10`).
 - **Route warnings:** unknown endpoints warn on `validate`, `up`, and Apply; running a profile with zero valid routes is refused.
