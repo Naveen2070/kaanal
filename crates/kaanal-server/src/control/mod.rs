@@ -40,6 +40,7 @@ mod chaos;
 mod doc;
 mod draft;
 mod guard;
+mod import;
 mod instances;
 mod lease;
 #[cfg(test)]
@@ -64,6 +65,7 @@ pub use chaos::{clear_keyed, clear_node, get_chaos, set_chaos, set_chaos_keyed, 
 pub use doc::get_demo;
 pub use draft::{apply_draft, get_draft, put_draft, reload_draft, save_draft, validate_draft};
 pub use guard::guard;
+pub use import::{MAX_SPEC_BYTES, post_import};
 pub use instances::get_instances;
 pub use lease::lease_task;
 pub use payload::{
