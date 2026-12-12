@@ -15,6 +15,7 @@ mod plan_cheapest_report;
 mod plan_report;
 mod run;
 mod sample;
+mod shape;
 mod skeleton;
 mod sweep;
 mod sweep_chaos;

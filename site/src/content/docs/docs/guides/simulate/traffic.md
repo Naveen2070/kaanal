@@ -53,17 +53,17 @@ traffic:
   climb:
     rps: 100
     duration: 5m
-    shape: { kind: ramp, from: 0.2, to: 2 }
+    shape: { type: ramp, from: 0.2, to: 2 }
     journeys: [{ endpoint: "GET /products" }]
   sale:
     rps: 100
     duration: 5m
-    shape: { kind: spike, at: 2m, hold: 30s, factor: 5 }
+    shape: { type: spike, at: 2m, hold: 30s, factor: 5 }
     journeys: [{ endpoint: "GET /products" }]
   clients:
     rps: 100
     duration: 5m
-    shape: { kind: bursty, factor: 6, high: 1s, low: 5s }
+    shape: { type: bursty, factor: 6, high: 1s, low: 5s }
     journeys: [{ endpoint: "GET /products" }]
 ```
 
@@ -96,5 +96,5 @@ Missing `-p` is exit `64` (usage); an unknown profile name is exit `1` (runtime)
 ## Validation rules
 
 - **Profile names:** 1–64 chars of `a-z`, `0-9`, `_`, `-`, starting with a letter or digit.
-- **Load-time checks:** endpoint keys are case-insensitive and unique per profile, `duration` is `> 0` and `<= 1h`, a `shape` has a known `kind` and numbers in range (each error names its key), and `warmup < duration` (shortening `duration` via a run request resets an oversized `warmup` to `duration / 10`).
+- **Load-time checks:** endpoint keys are case-insensitive and unique per profile, `duration` is `> 0` and `<= 1h`, a `shape` has a known `type` and numbers in range (each error names its key), and `warmup < duration` (shortening `duration` via a run request resets an oversized `warmup` to `duration / 10`).
 - **Route warnings:** unknown endpoints warn on `validate`, `up`, and Apply; running a profile with zero valid routes is refused.

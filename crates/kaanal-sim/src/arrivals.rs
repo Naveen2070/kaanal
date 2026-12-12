@@ -130,7 +130,7 @@ impl Shape {
             Shape::Steady | Shape::Bursty { .. } => 1.0,
             Shape::Ramp { .. } => {
                 // the line is exact at its two ends, so its mean is the value at the midpoint
-                self.at((from + to) / 2.0, total)
+                self.at(f64::midpoint(from, to), total)
             }
             Shape::Spike { at, hold, factor } => {
                 let (s, e) = (

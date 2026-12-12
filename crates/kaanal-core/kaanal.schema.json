@@ -3148,6 +3148,101 @@
       },
       "type": "object"
     },
+    "ShapeConfig": {
+      "description": "How the arrival rate of a profile moves over the run (a multiplier on `rps`).",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The rate climbs (or falls) in a straight line from `from` times `rps` at the start of the\nrun to `to` times `rps` at its end. Arrivals stay Poisson at each instant.",
+          "properties": {
+            "from": {
+              "description": "The multiplier at the start (0 to 100).",
+              "format": "double",
+              "type": "number"
+            },
+            "to": {
+              "description": "The multiplier at the end (0 to 100; not both 0).",
+              "format": "double",
+              "type": "number"
+            },
+            "type": {
+              "const": "ramp",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "from",
+            "to"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The rate is `rps` except for `hold` from `at`, when it is `factor` times `rps`.",
+          "properties": {
+            "at": {
+              "description": "Simulated time the spike starts, from the start of the run.",
+              "pattern": "^\\s*([0-9]+(\\.[0-9]+)?\\s*[a-zA-Zµ]+\\s*)+$",
+              "type": "string"
+            },
+            "factor": {
+              "description": "The multiplier during the spike (1 to 100).",
+              "format": "double",
+              "type": "number"
+            },
+            "hold": {
+              "description": "How long the spike lasts (1ms to 1h).",
+              "pattern": "^\\s*([0-9]+(\\.[0-9]+)?\\s*[a-zA-Zµ]+\\s*)+$",
+              "type": "string"
+            },
+            "type": {
+              "const": "spike",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "at",
+            "hold",
+            "factor"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Bursty arrivals: a two-state Markov-modulated Poisson process (MMPP). The stream\nalternates between a burst and a lull whose lengths are exponential with means `high` and\n`low`; the burst rate is `factor` times the lull rate, and both are scaled so the long-run\naverage stays `rps`. Same mean load as a steady stream, with queues that fill in bursts.",
+          "properties": {
+            "factor": {
+              "description": "How many times faster a burst is than a lull (1 to 100).",
+              "format": "double",
+              "type": "number"
+            },
+            "high": {
+              "description": "Mean length of a burst (1ms to 1h).",
+              "pattern": "^\\s*([0-9]+(\\.[0-9]+)?\\s*[a-zA-Zµ]+\\s*)+$",
+              "type": "string"
+            },
+            "low": {
+              "description": "Mean length of a lull (1ms to 1h).",
+              "pattern": "^\\s*([0-9]+(\\.[0-9]+)?\\s*[a-zA-Zµ]+\\s*)+$",
+              "type": "string"
+            },
+            "type": {
+              "const": "bursty",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "factor",
+            "high",
+            "low"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "StateOverrideConfig": {
       "additionalProperties": false,
       "description": "A `states:` override as written on an `endpoints:` entry.",
@@ -3338,6 +3433,17 @@
           "description": "Total requests per second across all journeys (0.000001 to 1000000).",
           "format": "double",
           "type": "number"
+        },
+        "shape": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ShapeConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the rate moves during the run: a `ramp`, a `spike` or `bursty` arrivals, each a\nmultiplier on `rps`. Left out, the stream is steady."
         },
         "warmup": {
           "default": null,
