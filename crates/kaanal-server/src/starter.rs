@@ -1,10 +1,27 @@
-//! What `kaanal init` writes: the server style, the `kaanal.yaml` text and the one-line summary.
-//! Pure functions, no I/O. The numbers are the Studio starter numbers (`kaanal_core::presets::
+//! The starter project `kaanal init` and Studio's `OpenAPI` import write: the server style, the
+//! `kaanal.yaml` text and the one-line summary. Pure functions, no I/O. The numbers are the Studio starter numbers (`kaanal_core::presets::
 //! starter`; a unit test keeps them equal) and are estimates, labelled so in the file (RULES 57).
 
 use std::fmt::Write as _;
 
-use super::{Params, SCHEMA_HEADER};
+/// Written at the top of the config so editors offer completion (R1.15, `kaanal schema`).
+pub const SCHEMA_HEADER: &str =
+    "# yaml-language-server: $schema=https://kaanal.naveenr.in/schema/v1.json";
+
+/// Everything [`render_config`] needs, already validated.
+#[derive(Debug)]
+pub struct Params {
+    /// The service node's name (not `gateway`, `database` or `cache`).
+    pub service: String,
+    /// The port the mock listens on.
+    pub port: u16,
+    /// The locale tag of generated data.
+    pub locale: String,
+    /// The spec file's path, as written in the config.
+    pub spec: String,
+    /// What a slot of the service covers.
+    pub style: Style,
+}
 
 /// What a slot of the app service covers (F2). The answer to the "Server style" question.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,7 +36,10 @@ impl Style {
     /// The two words a user may type or pass to `--server-style`.
     pub const WORDS: &str = "event-loop or thread-per-request";
 
-    /// **Private.** The style answer: exactly one of the two words.
+    /// The style answer: exactly one of the two words.
+    ///
+    /// # Errors
+    /// A message naming the two words when `s` is neither.
     pub fn parse(s: &str) -> Result<Style, String> {
         match s {
             "event-loop" => Ok(Style::EventLoop),
