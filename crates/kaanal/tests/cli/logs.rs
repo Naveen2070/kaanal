@@ -3,6 +3,8 @@
 use crate::common::*;
 use std::io::{BufRead, BufReader};
 use std::process::{Child, Stdio};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 impl Up {
@@ -53,6 +55,9 @@ pub(crate) struct Follow {
     pub(crate) rx: std::sync::mpsc::Receiver<String>,
     /// Its stderr lines (notices).
     pub(crate) err: std::sync::mpsc::Receiver<String>,
+    /// While true, the stdout reader stops reading: the pipe fills and the follower blocks on
+    /// its next print, so it provably falls behind (see [`Follow::stall`]).
+    stalled: Arc<AtomicBool>,
 }
 
 impl Follow {
@@ -65,10 +70,16 @@ impl Follow {
             .stderr(Stdio::piped())
             .spawn()
             .unwrap();
-        let pump = |r: Box<dyn std::io::Read + Send>| {
+        let stalled = Arc::new(AtomicBool::new(false));
+        let pump = |r: Box<dyn std::io::Read + Send>, gate: Option<Arc<AtomicBool>>| {
             let (tx, rx) = std::sync::mpsc::channel();
             std::thread::spawn(move || {
-                for l in BufReader::new(r).lines().map_while(Result::ok) {
+                let mut lines = BufReader::new(r).lines();
+                loop {
+                    while gate.as_ref().is_some_and(|g| g.load(Ordering::SeqCst)) {
+                        std::thread::sleep(Duration::from_millis(10));
+                    }
+                    let Some(Ok(l)) = lines.next() else { break };
                     if tx.send(l).is_err() {
                         break;
                     }
@@ -76,9 +87,29 @@ impl Follow {
             });
             rx
         };
-        let rx = pump(Box::new(child.stdout.take().unwrap()));
-        let err = pump(Box::new(child.stderr.take().unwrap()));
-        Follow { child, rx, err }
+        let rx = pump(
+            Box::new(child.stdout.take().unwrap()),
+            Some(Arc::clone(&stalled)),
+        );
+        let err = pump(Box::new(child.stderr.take().unwrap()), None);
+        Follow {
+            child,
+            rx,
+            err,
+            stalled,
+        }
+    }
+
+    /// Stops reading the follower's stdout until [`Follow::resume`]. Once the pipe is full the
+    /// follower blocks printing, so a burst bigger than the server's ring overflows it for sure,
+    /// however fast the machine is (a fast follower would otherwise keep up and never lag).
+    pub(crate) fn stall(&self) {
+        self.stalled.store(true, Ordering::SeqCst);
+    }
+
+    /// Reads the follower's stdout again.
+    pub(crate) fn resume(&self) {
+        self.stalled.store(false, Ordering::SeqCst);
     }
 
     /// The exit code once the child has ended, waiting up to `secs`.
@@ -413,9 +444,10 @@ fn logs_follow_json_keeps_stdout_pure_json_lines_and_sends_notices_to_stderr() {
     up.hit("/health", None);
     let f = Follow::start(&up, &["-n", "1", "--json"]);
     f.line(); // the tail: the follower is subscribed
-    // A burst far beyond the 1000-entry ring: the follower fetches each entry one by one and
-    // falls behind, so early entries are gone by the time it asks (a "could not fetch" notice),
-    // and the server may report dropped events too.
+    // Stall the follower's stdout, then send a burst far beyond the 1000-entry ring: the follower
+    // blocks on its first print, so the early entries are gone by the time it asks for them (a
+    // "could not fetch" notice), whatever the machine's speed.
+    f.stall();
     let run: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(up.dir.join(".kaanal/run.json")).unwrap())
             .unwrap();
@@ -437,6 +469,7 @@ fn logs_follow_json_keeps_stdout_pure_json_lines_and_sends_notices_to_stderr() {
             });
         }
     });
+    f.resume();
     let notice = f
         .err
         .recv_timeout(Duration::from_secs(60))
