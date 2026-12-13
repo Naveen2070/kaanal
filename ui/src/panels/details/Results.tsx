@@ -15,7 +15,14 @@ import { BreakerTimeline, RetryFunnel } from "./ResilienceCharts";
 import { Section } from "./Field";
 import { fmtMs, rankedByPeak, twoSignificant } from "../../canvas/metrics";
 import { ResultsSkeleton, RANK_ROW } from "./Skeletons";
-import { CompareLine, PlanSection, ReportButtons, SloSection, Verdict } from "./ResultsExtras";
+import {
+  CompareLine,
+  CompareRuns,
+  PlanSection,
+  ReportButtons,
+  SloSection,
+  Verdict,
+} from "./ResultsExtras";
 import { Group } from "./groups/Group";
 import { RESULTS_GROUP } from "./groups/ids";
 import { useSlo } from "./slo";
@@ -90,6 +97,7 @@ export function Results() {
       </p>
       <Verdict s={s} />
       <CompareLine runId={run?.id} s={s} />
+      <CompareRuns />
       {slow !== null ? <p className="mb-2 text-xs text-warn">{slow}</p> : null}
       {hints.map((h) => (
         <p key={h.node} className="mb-2 text-xs text-muted">
