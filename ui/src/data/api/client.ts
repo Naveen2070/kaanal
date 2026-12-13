@@ -261,6 +261,8 @@ export const api = {
     if (status < 200 || status > 299) throw fail(status, json);
     return text;
   },
+  /** The runs the server still keeps (the last eight), oldest first, without their summaries. */
+  listRuns: (o: Opts = {}) => call<{ runs: RunRecord[] }>("GET", "/sim/runs", undefined, o),
   getRun: (id: string, o: Opts = {}) =>
     call<RunRecord>("GET", `/sim/runs/${encodeURIComponent(id)}`, undefined, o),
   getLog: (id: string, q: LogQuery = {}, o: Opts = {}) =>
