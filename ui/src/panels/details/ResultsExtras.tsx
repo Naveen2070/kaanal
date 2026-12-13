@@ -16,6 +16,7 @@ import { rankedByPeak } from "../../canvas/metrics";
 import type { LinkSummary, Summary } from "../../data/api/types";
 import { useDraft } from "../../data/store/draft";
 import { usePrevRun } from "../../data/store/run";
+import { RunCompare } from "../compare/RunCompare";
 import { NumberField, Section } from "./Field";
 import { bandwidthKbOf } from "./edgeFields";
 import { useSlo } from "./slo";
@@ -41,6 +42,28 @@ export function CompareLine({ runId, s }: { runId: string | undefined; s: Summar
       <span className="text-muted">Compared with run {prev.id.replace(/^s/, "")}: </span>
       {lines.join(" · ")}
     </p>
+  );
+}
+
+/** "Compare runs": opens the two-run comparison in place; closed, it is one button. */
+export function CompareRuns() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mb-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="min-h-6 rounded-md border border-control px-2 text-xs hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+      >
+        {open ? "Hide the comparison" : "Compare runs"}
+      </button>
+      {open ? (
+        <div className="mt-2 rounded-lg border border-border p-2">
+          <RunCompare />
+        </div>
+      ) : null}
+    </div>
   );
 }
 
