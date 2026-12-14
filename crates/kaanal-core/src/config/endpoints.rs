@@ -40,6 +40,10 @@ pub struct EndpointConfig {
     #[serde(default, deserialize_with = "total")]
     #[schemars(extend("minimum" = 0, "maximum" = 10000))]
     pub total: Option<u32>,
+    /// Answer as server-sent events (`text/event-stream`) instead of one body: the events are
+    /// written here and sent one `interval` apart. A `GET` route only; cannot be combined with
+    /// `override`, `collection` or `total`. Absent = one body, not a stream.
+    pub stream: Option<StreamConfig>,
 }
 
 /// **Private.** `total:` is an integer 0 to 10000; anything else gets one message.

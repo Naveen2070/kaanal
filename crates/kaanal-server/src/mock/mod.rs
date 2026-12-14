@@ -42,6 +42,7 @@ mod paging;
 #[cfg(test)]
 mod payload_tests;
 mod reply;
+mod sse;
 #[cfg(test)]
 mod tests;
 

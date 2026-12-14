@@ -37,6 +37,7 @@ mod scenario;
 mod shape;
 mod shared;
 mod storage;
+mod stream;
 mod traffic;
 mod values;
 
@@ -72,6 +73,7 @@ pub use shared::{
     UserConfig,
 };
 pub use storage::{StorageClass, StorageConfig, StorageFlavor};
+pub use stream::{DEFAULT_INTERVAL, EventConfig, MAX_EVENTS, MAX_INTERVAL, MAX_SENT, StreamConfig};
 pub use traffic::{JourneyConfig, MAX_DURATION, TrafficConfig, check_profile};
 use values::{
     MAX_BURST_WINDOW_S, NOT_TEXT, call_timeout, detect_window, http_url, password_text,
