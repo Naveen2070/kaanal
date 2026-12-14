@@ -149,3 +149,45 @@ fn total_with_collection_is_an_error() {
         )
     );
 }
+
+// `stream:` shares this file's setup: it too decides what a route answers with.
+
+const EVENTS: &str = "stream: { events: [{ data: 1 }] }";
+
+#[test]
+fn a_get_route_can_stream_and_the_events_reach_the_endpoint() {
+    let src = format!("{BASE}  \"GET /x\": {{ {EVENTS} }}\n");
+    let routes = [("GET /x", "app"), ROUTES[0]];
+    let eps = build(&src, &routes).1.unwrap();
+    let s = eps.get("GET /x").unwrap().stream.as_ref().unwrap();
+    assert_eq!(s.events.len(), 1);
+    assert!(eps.get("GET /users/{id}").unwrap().stream.is_none());
+}
+
+#[test]
+fn only_a_get_route_can_stream() {
+    let e = err(&format!("{BASE}  \"POST /x\": {{ {EVENTS} }}\n"));
+    assert!(e.msg.contains("only a GET route can stream"), "{}", e.msg);
+}
+
+#[test]
+fn stream_cannot_meet_override_collection_or_total() {
+    for other in ["override: { status: 200 }", "collection: x", "total: 5"] {
+        let e = err(&format!("{BASE}  \"GET /x\": {{ {EVENTS}, {other} }}\n"));
+        let name = other.split(':').next().unwrap();
+        assert!(
+            e.msg.contains(&format!("cannot be combined with `{name}`")),
+            "{other}: {}",
+            e.msg
+        );
+    }
+}
+
+#[test]
+fn a_stream_out_of_range_is_a_positioned_error() {
+    let e = err(&format!(
+        "{BASE}  \"GET /x\": {{ stream: {{ events: [{{ data: 1 }}], repeat: 0 }} }}\n"
+    ));
+    assert!(e.msg.contains("repeat: 1 to 10000"), "{}", e.msg);
+    assert!(e.line.is_some());
+}

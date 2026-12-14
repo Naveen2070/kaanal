@@ -145,6 +145,7 @@ impl Compiler<'_> {
             responder: j.responder,
             collection: j.cfg.and_then(|c| c.collection.clone()),
             total: j.cfg.and_then(|c| c.total),
+            stream: j.cfg.and_then(|c| c.stream.clone()),
             entry: j.cfg.map(|_| (j.place.path.clone(), j.place.file.clone())),
         };
         self.done.insert(j.key.clone(), Arc::new(ep));

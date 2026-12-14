@@ -829,6 +829,17 @@
           "description": "Overrides for the UI states a pin can force, keyed `loading`, `empty`, `error` or\n`slow`: a `status`, a `body` and a `delay` each.",
           "type": "object"
         },
+        "stream": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StreamConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Answer as server-sent events (`text/event-stream`) instead of one body: the events are\nwritten here and sent one `interval` apart. A `GET` route only; cannot be combined with\n`override`, `collection` or `total`. Absent = one body, not a stream."
+        },
         "total": {
           "default": null,
           "description": "Records a paged list route reports in total, 0 to 10000 (default: seeded per route);\ncannot be combined with `override` or `collection`.",
@@ -886,6 +897,33 @@
           "type": "object"
         }
       ]
+    },
+    "EventConfig": {
+      "additionalProperties": false,
+      "description": "One server-sent event.",
+      "properties": {
+        "data": {
+          "description": "The payload: a string is sent as is (several lines become several `data:` lines), anything\nelse as one line of JSON."
+        },
+        "event": {
+          "description": "The event name (`event:` line). Absent = an unnamed message.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The `id:` line a client sends back as `Last-Event-ID`. Absent = none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "type": "object"
     },
     "GatewayApi": {
       "description": "Which API Gateway product a `hosting: managed` gateway is priced as (`api:`, RULES 133 a).",
@@ -3411,6 +3449,38 @@
           "type": "string"
         }
       ]
+    },
+    "StreamConfig": {
+      "additionalProperties": false,
+      "description": "An endpoint that streams server-sent events. Answers `Content-Type: text/event-stream`; a\nfailure (chaos, a pinned `error`) answers as it does for any route, before the first event.",
+      "properties": {
+        "events": {
+          "description": "The events, sent in order (1 to 1000).",
+          "items": {
+            "$ref": "#/$defs/EventConfig"
+          },
+          "type": "array"
+        },
+        "interval": {
+          "default": null,
+          "description": "The gap between two events (0 to 1h). Absent = 1s. The first event goes out at once.",
+          "pattern": "^\\s*([0-9]+(\\.[0-9]+)?\\s*[a-zA-Zµ]+\\s*)+$",
+          "type": "string"
+        },
+        "repeat": {
+          "description": "How many times the list is sent, 1 to 10000 (`events` times `repeat` is at most 10000).\nAbsent = 1. The stream ends after the last event.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "events"
+      ],
+      "type": "object"
     },
     "TrafficConfig": {
       "additionalProperties": false,

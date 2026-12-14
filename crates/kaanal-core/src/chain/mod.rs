@@ -22,7 +22,8 @@ use serde_json::Value;
 
 use crate::chaos::FailKind;
 use crate::config::{
-    CallStep, Config, EndpointConfig, EndpointsConfig, ErrorMapping, NodeKind, Override, StepConfig,
+    CallStep, Config, EndpointConfig, EndpointsConfig, ErrorMapping, NodeKind, Override,
+    StepConfig, StreamConfig,
 };
 use crate::diagnostics::{Located, PathSeg};
 use crate::dist::Dist;
