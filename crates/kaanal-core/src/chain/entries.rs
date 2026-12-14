@@ -79,6 +79,7 @@ impl Compiler<'_> {
                 }
             }
             Self::total_conflict(cfg, &place)?;
+            Self::stream_conflict(cfg, &m, &place)?;
             let mut error_map = IndexMap::new();
             let mut written_keys: BTreeMap<String, String> = BTreeMap::new();
             for (k, v) in &cfg.error_map {
@@ -113,6 +114,36 @@ impl Compiler<'_> {
             );
         }
         Ok(entries)
+    }
+
+    /// **Private.** `stream:` answers as events on a `GET`; a fixed body, a collection or a list
+    /// size would each say something else about the same response.
+    fn stream_conflict(
+        cfg: &crate::config::EndpointConfig,
+        method: &str,
+        place: &Place,
+    ) -> Result<(), Located> {
+        let Some(s) = &cfg.stream else {
+            return Ok(());
+        };
+        if method != "GET" {
+            return Err(place
+                .key("stream")
+                .err("stream: only a GET route can stream"));
+        }
+        for (other, set) in [
+            ("override", cfg.response.is_some()),
+            ("collection", cfg.collection.is_some()),
+            ("total", cfg.total.is_some()),
+        ] {
+            if set {
+                return Err(place
+                    .key("stream")
+                    .err(format!("stream: cannot be combined with `{other}`")));
+            }
+        }
+        s.check()
+            .map_err(|(f, m)| place.key("stream").key(f).bad(m))
     }
 
     /// **Private.** `total:` sets the size of a generated list, so it cannot meet a fixed

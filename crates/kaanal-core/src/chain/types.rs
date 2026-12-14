@@ -4,7 +4,8 @@ use crate::balance::Balance;
 
 use super::{
     Arc, BTreeMap, Config, Dist, EndpointConfig, EndpointsConfig, ErrorMapping, FailKind, IndexMap,
-    Located, NodeId, Op, Override, Path, PathBuf, PathSeg, StateOverrides, Topology, Value,
+    Located, NodeId, Op, Override, Path, PathBuf, PathSeg, StateOverrides, StreamConfig, Topology,
+    Value,
 };
 
 /// What answers a built-in route once its chain succeeds. Plain data: the server builds the
@@ -252,6 +253,8 @@ pub struct Endpoint {
     pub collection: Option<String>,
     /// Records a paged list route reports in total (0 to 10000); `None` = seeded by the route.
     pub total: Option<u32>,
+    /// The server-sent events this route streams on a success; `None` = one body.
+    pub stream: Option<StreamConfig>,
     /// **Private.** Where the `endpoints:` entry sits (path and file), if there is one.
     pub(super) entry: Option<(Vec<PathSeg>, Option<PathBuf>)>,
 }

@@ -14,4 +14,5 @@ mod live;
 mod mock;
 mod payload;
 mod storage;
+mod stream;
 mod wire;

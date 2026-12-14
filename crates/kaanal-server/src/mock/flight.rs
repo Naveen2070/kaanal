@@ -171,20 +171,21 @@ pub(super) fn finish(st: &AppState, g: &Generation, read: Read, s: Served) -> Re
         && wire.is_none()
         && status == route.status
         && pin.is_none_or(|o| !matches!(o.state, PinState::Empty | PinState::Error));
-    let mut resp = wire.unwrap_or_else(|| match raw {
-        Some((ct, bytes)) => response_raw(status, ct.as_deref(), bytes, &header, retry),
-        None => response(status, body, &header, retry),
-    });
+    // `stream:` answers a normal success as events; a failure, a wire break and a pinned
+    // `error` or `empty` answer as they do for any route.
+    let stream = ep
+        .stream
+        .as_ref()
+        .filter(|_| normal && failed.is_none() && status == route.status);
+    let mut resp = match stream {
+        Some(s) => super::sse::response(s, method == "HEAD", &header),
+        None => wire.unwrap_or_else(|| match raw {
+            Some((ct, bytes)) => response_raw(status, ct.as_deref(), bytes, &header, retry),
+            None => response(status, body, &header, retry),
+        }),
+    };
     if let Some(h) = extra {
-        for (k, v) in h {
-            // `Override::check` ran, so a pair that still fails to parse is only skipped
-            if let (Ok(k), Ok(v)) = (
-                HeaderName::from_bytes(k.as_bytes()),
-                HeaderValue::from_str(v),
-            ) {
-                resp.headers_mut().insert(k, v);
-            }
-        }
+        add_headers(&mut resp, h);
     }
     if paged {
         super::paging::add_headers(g, route, &ask, &mut resp);
@@ -218,6 +219,19 @@ pub(super) fn finish(st: &AppState, g: &Generation, read: Read, s: Served) -> Re
     };
     publish(st, record::build_entry(facts, &ans, &run, full), nodes);
     resp
+}
+
+/// **Private.** Puts an `override:`'s or a live edit's headers on a response.
+fn add_headers(resp: &mut Response, extra: &std::collections::BTreeMap<String, String>) {
+    for (k, v) in extra {
+        // `Override::check` ran, so a pair that still fails to parse is only skipped
+        if let (Ok(k), Ok(v)) = (
+            HeaderName::from_bytes(k.as_bytes()),
+            HeaderValue::from_str(v),
+        ) {
+            resp.headers_mut().insert(k, v);
+        }
+    }
 }
 
 /// **Private.** The id and clock of one request, taken when it arrives.
