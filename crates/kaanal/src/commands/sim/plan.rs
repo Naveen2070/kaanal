@@ -23,6 +23,9 @@ pub(super) fn plan(a: PlanArgs) -> Result<(), Fail> {
     if let Some(n) = a.max_steps {
         body["max_steps"] = json!(n);
     }
+    if a.keep_shape {
+        body["keep_shape"] = json!(true);
+    }
     super::plan_cheapest::body(&a, &mut body)?;
     if a.force && a.report.is_none() && a.output.is_none() {
         return Err(Fail::usage("--force needs --report or -o"));
@@ -663,7 +666,7 @@ mod tests {
     /// The recipe the report prints, quoted as a shell would have it, goes through the real parser.
     #[test]
     fn the_recipe_with_quoted_values_parses_to_the_same_request() {
-        let recipe = "kaanal sim plan --profile='peak load' --target=2.5x --p99 '1s 500ms' --errors 0.5% --budget=1.234567 --keep='a b' --keep=--help --keep='it'\\''s' --max-steps 6 --seed 4 --scenario=--help";
+        let recipe = "kaanal sim plan --profile='peak load' --target=2.5x --p99 '1s 500ms' --errors 0.5% --budget=1.234567 --keep='a b' --keep=--help --keep='it'\\''s' --max-steps 6 --seed 4 --keep-shape --scenario=--help";
         let words = shell_words(recipe);
         let Cmd::Sim {
             cmd: SimCmd::Plan(a),
@@ -679,6 +682,7 @@ mod tests {
         assert_eq!(a.budget.as_deref(), Some("1.234567"));
         assert_eq!(a.keep, ["a b", "--help", "it's"]);
         assert_eq!((a.max_steps, a.seed), (Some(6), Some(4)));
+        assert!(a.keep_shape);
         assert_eq!(a.scenario.as_deref(), Some("--help"));
         // and the values mean what they say
         assert_eq!(

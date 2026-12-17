@@ -361,6 +361,9 @@ pub(crate) enum SimCmd {
         /// Seed of the draws, the same at every point (default the config's `seed:`)
         #[arg(long)]
         seed: Option<u64>,
+        /// Run every point under the profile's load shape and own duration, not a steady stream sized for about 20 000 requests
+        #[arg(long)]
+        keep_shape: bool,
         /// Sweep under this scenario's chaos alone (default: the live chaos)
         #[arg(long)]
         scenario: Option<String>,
@@ -398,6 +401,10 @@ pub(crate) enum SimCmd {
 
 /// **Private.** `sim plan` flags.
 #[derive(clap::Args)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is its own command-line switch"
+)]
 pub(crate) struct PlanArgs {
     /// A profile of the config's `traffic:` section (default: the first)
     #[arg(short, long, conflicts_with = "file")]
@@ -426,6 +433,9 @@ pub(crate) struct PlanArgs {
     /// Seed of the draws (default the config's `seed:`)
     #[arg(long)]
     pub(crate) seed: Option<u64>,
+    /// Check every candidate under the profile's load shape and own duration, not a steady stream sized for about 20 000 requests
+    #[arg(long)]
+    pub(crate) keep_shape: bool,
     /// Plan under this scenario's chaos alone (default: the live chaos)
     #[arg(long)]
     pub(crate) scenario: Option<String>,
