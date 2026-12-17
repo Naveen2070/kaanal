@@ -223,3 +223,79 @@ test("the_dialog_has_no_axe_violations", async () => {
   fireEvent.click(screen.getByRole("button", { name: /Services behind endpoint 1/ }));
   await expectNoViolations(document.body);
 });
+
+test("a_chosen_shape_is_written_in_the_same_patch_as_the_rows", async () => {
+  await load();
+  openTrafficBuilder();
+  render(<TrafficHost />);
+  await screen.findByRole("dialog", { name: "Traffic builder" });
+  fireEvent.change(screen.getByLabelText("Load shape"), { target: { value: "spike" } });
+  fireEvent.change(screen.getByLabelText("Times the rate"), { target: { value: "8" } });
+  expect(screen.getByText(/The rate is 8× for 5s, starting 10s in/)).toBeTruthy();
+  const sent = mockFetch([{ json: view() }]);
+  fireEvent.click(screen.getByRole("button", { name: "Apply to the draft" }));
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  const body = sent[0]?.body as { patch: { op: string; path: unknown[]; value: unknown }[] };
+  const op = body.patch.find((o) => o.path.join("/") === "traffic/peak/shape");
+  expect(op).toEqual({
+    op: "insert",
+    path: ["traffic", "peak", "shape"],
+    value: { type: "spike", at: "10s", hold: "5s", factor: 8 },
+  });
+});
+
+test("a_shape_out_of_range_is_said_and_apply_waits", async () => {
+  await load();
+  render(<TrafficBuilder />);
+  fireEvent.change(screen.getByLabelText("Load shape"), { target: { value: "bursty" } });
+  fireEvent.change(screen.getByLabelText("Burst vs lull"), { target: { value: "500" } });
+  expect(screen.getByText(/Shape: the factor is 1 to 100/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Apply to the draft" }).hasAttribute("disabled")).toBe(
+    true,
+  );
+});
+
+test("a_shape_already_in_the_file_is_shown_and_steady_removes_it", async () => {
+  await load(
+    view({
+      traffic: {
+        peak: {
+          rps: 300,
+          journeys: [{ endpoint: "GET /products", weight: 4 }],
+          shape: { type: "ramp", from: 1, to: 4 },
+        },
+      },
+    }),
+  );
+  openTrafficBuilder();
+  render(<TrafficHost />);
+  await screen.findByRole("dialog", { name: "Traffic builder" });
+  expect((screen.getByLabelText("Load shape") as HTMLSelectElement).value).toBe("ramp");
+  expect((screen.getByLabelText("End at (× the rate)") as HTMLInputElement).value).toBe("4");
+  fireEvent.change(screen.getByLabelText("Load shape"), { target: { value: "steady" } });
+  const sent = mockFetch([{ json: view() }]);
+  fireEvent.click(screen.getByRole("button", { name: "Apply to the draft" }));
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  const body = sent[0]?.body as { patch: { op: string; path: unknown[] }[] };
+  expect(body.patch).toContainEqual({ op: "remove", path: ["traffic", "peak", "shape"] });
+});
+
+test("a_hand_written_shape_the_form_cannot_show_is_kept", async () => {
+  await load(
+    view({
+      traffic: {
+        peak: { rps: 300, journeys: [{ endpoint: "GET /products" }], shape: { type: "sawtooth" } },
+      },
+    }),
+  );
+  render(<TrafficBuilder />);
+  expect(screen.getByText(/load shape written by hand/)).toBeTruthy();
+  expect(screen.queryByLabelText("Load shape")).toBeNull();
+});
+
+test("the_picker_has_no_axe_violations", async () => {
+  await load();
+  const { container } = render(<TrafficBuilder />);
+  fireEvent.change(screen.getByLabelText("Load shape"), { target: { value: "bursty" } });
+  await expectNoViolations(container);
+});

@@ -48,6 +48,8 @@ Each journey specifies:
 
 A steady stream is the gentlest load there is. A `shape:` moves the rate during a run so you can see what a climb, a flash sale or bursty clients do to your queues. `rps` is the rate at multiplier 1, and the shape is a multiplier on it over the simulated time. Arrivals stay random (Poisson) at every instant, and the same `seed` repeats a run exactly.
 
+In Studio you do not need to write this by hand: **Build traffic** has a **Load shape** picker (steady, ramp, spike, bursty) with the numbers for each, checked as you type and written together with the endpoints.
+
 ```yaml
 traffic:
   climb:
