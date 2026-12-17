@@ -39,6 +39,7 @@ pub(crate) fn sim(cmd: SimCmd) -> Result<(), Fail> {
             errors,
             max_factor,
             seed,
+            keep_shape,
             scenario,
             no_wait,
             report,
@@ -52,7 +53,10 @@ pub(crate) fn sim(cmd: SimCmd) -> Result<(), Fail> {
                 )));
             }
             // the limits first: a bad one is a usage error before anything is read or sent
-            let body = limits(p99.as_deref(), errors.as_deref(), max_factor)?;
+            let mut body = limits(p99.as_deref(), errors.as_deref(), max_factor)?;
+            if keep_shape {
+                body["keep_shape"] = json!(true);
+            }
             sweep(
                 body,
                 profile.as_deref(),

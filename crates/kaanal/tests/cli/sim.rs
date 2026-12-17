@@ -213,6 +213,23 @@ fn sim_sweep_json_is_the_record() {
 }
 
 #[test]
+fn sim_sweep_keep_shape_is_on_the_record_only_when_asked() {
+    let up = sweep_up("sweep-keep-shape");
+    let args = |keep: bool| {
+        let mut a = vec!["sim", "sweep", "-p", "peak", "--max-factor", "1", "--json"];
+        if keep {
+            a.push("--keep-shape");
+        }
+        a
+    };
+    let kept = one_json(&ok(&up, &args(true)));
+    assert_eq!(kept["state"], "done", "{kept}");
+    assert_eq!(kept["keep_shape"], true, "{kept}");
+    let plain = one_json(&ok(&up, &args(false)));
+    assert!(plain.get("keep_shape").is_none(), "{plain}");
+}
+
+#[test]
 fn sim_sweep_rejects_a_bad_limit() {
     let up = sweep_up("sweep-usage");
     for (flag, bad) in [
