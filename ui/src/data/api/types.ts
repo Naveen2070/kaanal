@@ -337,6 +337,8 @@ export interface SweepBody {
   error_pct?: number;
   /** Highest load factor on the ladder, 1 to 64. */
   max_factor?: number;
+  /** Run every point under the profile's load shape and own duration, not a steady stream. */
+  keep_shape?: boolean;
 }
 
 /** One node's load at one sweep point. */

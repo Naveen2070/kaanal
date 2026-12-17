@@ -492,3 +492,28 @@ test("two edits in one batch both land, because each starts from the latest form
   });
   expect(usePlan.getState().form).toMatchObject({ target: "4", p99: "750", keep: ["cache"] });
 });
+
+test("the load shape check is offered for a shaped profile and sent when ticked", async () => {
+  useDraft.setState({
+    view: view({
+      doc: {
+        nodes: { app: { type: "service" } },
+        edges: [],
+        traffic: { peak: { shape: { type: "ramp", from: 1, to: 3 } } },
+      },
+    }),
+  });
+  const sent = mockFetch([{ status: 202, json: { id: "s4" } }, { json: planRunning() }]);
+  await open();
+  const box = screen.getByLabelText("Check under the profile's load shape");
+  expect(box).toHaveProperty("checked", false);
+  fireEvent.click(box);
+  fireEvent.click(start());
+  await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0));
+  expect(sent[0]?.body).toMatchObject({ keep_shape: true });
+});
+
+test("a profile with no shape offers no load shape check", async () => {
+  await open();
+  expect(screen.queryByLabelText("Check under the profile's load shape")).toBeNull();
+});

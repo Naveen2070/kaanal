@@ -11,6 +11,7 @@ import { isLive, useMode } from "../../data/store/mode";
 import { useRun } from "../../data/store/run";
 import { useSweep } from "../../data/store/sweep";
 import { twoSignificant } from "../../canvas/metrics";
+import { profileHasShape } from "../traffic/model";
 import { LazyBoundary } from "../../kit/LazyBoundary";
 import { Group } from "../details/groups/Group";
 import { RESULTS_GROUP } from "../details/groups/ids";
@@ -45,8 +46,10 @@ export function SweepGroup() {
   // the limits of the sweep on screen, so leaving the tab and coming back keeps them
   const [p99Text, setP99] = useState(() => String(sent?.p99_ms ?? 1000));
   const [errText, setErr] = useState(() => String(sent?.error_pct ?? 1));
+  const [keepShape, setKeepShape] = useState(() => sent?.keep_shape ?? false);
   const live = isLive(useMode((m) => m.mode));
   const view = useDraft((s) => s.view);
+  const shaped = profileHasShape(view?.doc ?? null);
   const runBusy = useRun((s) => s.status === "running");
 
   const p99Bad = p99Problem(p99Text);
@@ -108,6 +111,20 @@ export function SweepGroup() {
             className={input}
           />
         </label>
+        {shaped ? (
+          <label
+            className="flex items-center gap-1"
+            title="Each point runs the profile's shape and own duration"
+          >
+            <input
+              type="checkbox"
+              name="keep-shape"
+              checked={keepShape}
+              onChange={() => setKeepShape((k) => !k)}
+            />
+            Keep the load shape
+          </label>
+        ) : null}
         <button
           type="button"
           disabled={!canStart}
@@ -115,7 +132,14 @@ export function SweepGroup() {
           onClick={() => {
             if (!canStart) return;
             // no profile: the server sweeps the applied design's own first one
-            void start({ p99_ms: Number(p99Text), error_pct: Number(errText) }, view?.boot ?? null);
+            void start(
+              {
+                p99_ms: Number(p99Text),
+                error_pct: Number(errText),
+                ...(shaped && keepShape && { keep_shape: true }),
+              },
+              view?.boot ?? null,
+            );
           }}
           className="min-h-7 rounded border border-control bg-sheet px-3 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
         >

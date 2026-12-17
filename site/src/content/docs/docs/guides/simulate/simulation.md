@@ -148,6 +148,8 @@ Over HTTP, `GET /__kaanal/sim/runs/{id}/report` returns `text/markdown` (or `?fo
 
 Under Results -> **Find where it breaks**, set p99 (ms) and error (%) limits and click **Start** (disabled in Live mode; switch to Batch). Studio plots a log-log curve, limit line, knee marker, and error strip, and keeps the fetched report for **Copy as Markdown** / **Save as a file** (`kaanal-sweep-<id>.md`). Sweeps from an earlier Apply or server boot are flagged as outdated.
 
+When the profile has a load shape, a **Keep the load shape** box appears next to **Start**, and the plan dialog gets **Check under the profile's load shape**. Both send `keep_shape` (see below); they are hidden for a steady profile.
+
 ### Sweeping a shaped profile
 
 By default a sweep runs a steady stream at every point, because a window sized for a request count would change what a shape means (a spike at `10s` never fires in a 3-second window). Add `--keep-shape` (`"keep_shape": true`) to keep the profile's [load shape](/docs/guides/simulate/traffic/#load-shapes) instead: every point runs the profile's own `duration` and warmup at its load factor `k`, and the shape scales with it. Use it to ask "what load factor does my flash sale break at?", where a steady sweep would say the design holds. The cost is that a point is as long as the profile, and a high rate over a long window can pass the server's size caps, which stops the ladder as it does today (`stopped_at`). The record then says `keep_shape: true`, and the report's re-run command carries `--keep-shape`.
