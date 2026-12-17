@@ -26,6 +26,11 @@ pub(crate) fn floor(topo: &Topology) -> Duration {
 /// `base` at `k` times every stream's rate, sized for about `target_requests` reported requests:
 /// window = target / (total rate x k), at least `floor` (a longer window only adds requests; the
 /// caps still apply); warmup = window / 9, so it is a tenth of the run.
+///
+/// With `keep_shape`, every stream keeps its load shape and the run keeps `base`'s own window and
+/// warmup instead: a shape is set against the run (a ramp spans it, a spike starts at a time in
+/// it), so a window sized for a request count would change what the shape means. The request
+/// count is then whatever the profile's rate and window give, and the caps still apply.
 #[expect(
     clippy::cast_precision_loss,
     reason = "request targets are far below 2^52"
@@ -35,16 +40,29 @@ pub(crate) fn point_cfg(
     k: f64,
     target_requests: u64,
     floor: Duration,
+    keep_shape: bool,
 ) -> SimConfig {
     let streams: Vec<Stream> = base
         .streams
         .iter()
         .map(|s| Stream {
             rate_per_s: s.rate_per_s * k,
-            shape: crate::Shape::Steady,
+            shape: if keep_shape {
+                s.shape
+            } else {
+                crate::Shape::Steady
+            },
             ..s.clone()
         })
         .collect();
+    if keep_shape {
+        return SimConfig {
+            streams,
+            duration: base.duration,
+            warmup: base.warmup,
+            seed: base.seed,
+        };
+    }
     let rate: f64 = streams.iter().map(|s| s.rate_per_s).sum();
     // `min` maps NaN to the cap; a negative value fails the conversion
     let secs = (target_requests as f64 / rate).min(TOO_LONG_S);
@@ -144,7 +162,7 @@ mod tests {
             warmup: Duration::ZERO,
             seed: 42,
         };
-        let c = point_cfg(&base, 2.0, 20_000, Duration::ZERO);
+        let c = point_cfg(&base, 2.0, 20_000, Duration::ZERO, false);
         let rates: Vec<f64> = c.streams.iter().map(|s| s.rate_per_s).collect();
         assert_eq!(rates, [20.0, 60.0]);
         for (a, b) in c.streams.iter().zip(&base.streams) {
@@ -159,7 +177,7 @@ mod tests {
 
         // a window under the floor is lengthened to it
         let floor = Duration::from_secs(1000);
-        let c = point_cfg(&base, 2.0, 20_000, floor);
+        let c = point_cfg(&base, 2.0, 20_000, floor, false);
         assert_eq!(c.duration.saturating_sub(c.warmup), floor);
         assert_eq!(c.warmup, floor / 9);
     }
@@ -173,7 +191,7 @@ mod tests {
             seed: 1,
         };
         for k in [1.0, -1.0, f64::NAN] {
-            let c = point_cfg(&base, k, 20_000, Duration::ZERO);
+            let c = point_cfg(&base, k, 20_000, Duration::ZERO, false);
             assert!(c.duration > Duration::from_hours(365 * 24), "{k}");
         }
     }

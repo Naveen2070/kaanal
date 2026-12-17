@@ -46,6 +46,7 @@ fn run(t: &Topology, e: &Endpoints, rate: f64, k: f64) -> kaanal_sim::plan::Chec
         k,
         &Limit::default(),
         &Limits::default(),
+        false,
     )
     .unwrap()
 }

@@ -284,6 +284,7 @@ pub(crate) fn verify(
         k,
         limit,
         &Limits::server(),
+        false,
     )
     .map_err(|e| match e {
         PointFail::TooLarge(m) | PointFail::Other(m) => {

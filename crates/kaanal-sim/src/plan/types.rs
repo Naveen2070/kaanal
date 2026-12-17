@@ -139,6 +139,9 @@ pub struct Request {
     pub keep: Vec<String>,
     /// The most steps (default 30).
     pub max_steps: u32,
+    /// Check each candidate with the load shape and window of the profile, not a steady stream
+    /// with a sized window. Off by default.
+    pub keep_shape: bool,
 }
 
 impl Default for Request {
@@ -149,6 +152,7 @@ impl Default for Request {
             budget_micro_usd_hr: None,
             keep: Vec::new(),
             max_steps: 30,
+            keep_shape: false,
         }
     }
 }

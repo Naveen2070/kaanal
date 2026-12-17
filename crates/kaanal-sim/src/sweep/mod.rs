@@ -27,8 +27,12 @@ pub struct Options {
     pub limit: Limit,
     /// Highest load factor on the ladder (default 8).
     pub max_factor: f64,
-    /// Reported requests each point aims for (default 20 000, at least 1000).
+    /// Reported requests each point aims for (default 20 000, at least 1000). Not used with
+    /// `keep_shape`, which runs the profile's own window.
     pub target_requests: u64,
+    /// Keep each stream's load shape at every point and run the profile's own window, instead of
+    /// the steady stream and sized window of the default. Off by default.
+    pub keep_shape: bool,
 }
 
 impl Default for Options {
@@ -37,6 +41,7 @@ impl Default for Options {
             limit: Limit::default(),
             max_factor: 8.0,
             target_requests: 20_000,
+            keep_shape: false,
         }
     }
 }
@@ -81,7 +86,8 @@ pub struct SweepResult {
 ///
 /// `base.streams` carry the rates and sizes, `base.seed` is the seed at every point (common random
 /// numbers); `base.duration` and `base.warmup` are ignored, as each point sizes its own window for
-/// `opts.target_requests`. `on_point` is called after each point, in run order.
+/// `opts.target_requests`, unless `opts.keep_shape` is set: then they are the window of every point
+/// and each stream keeps its shape. `on_point` is called after each point, in run order.
 ///
 /// # Errors
 /// A `max_factor` that is not finite or is under 0.25, a `target_requests` under 1000, a lowest
@@ -133,7 +139,7 @@ pub fn sweep(
     }
     let floor = floor(topo);
     let s = search(&ladder, &opts.limit, &mut |k| {
-        let cfg = point_cfg(base, k, opts.target_requests, floor);
+        let cfg = point_cfg(base, k, opts.target_requests, floor, opts.keep_shape);
         let mut p = run_point(topo, endpoints, chaos, &cfg, k, limits)?;
         p.over = opts.limit.over(&p);
         on_point(&p);
