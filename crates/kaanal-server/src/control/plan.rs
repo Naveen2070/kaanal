@@ -262,6 +262,7 @@ pub async fn post_plan(State(st): State<Arc<AppState>>, body: Bytes) -> Result<R
             budget_micro_usd_hr: asked.budget_micro_usd_hr,
             keep: asked.keep.clone(),
             max_steps: asked.max_steps,
+            keep_shape: false,
         };
         let result = run_plan(&st, &id2, &job, &r, &applied, asked);
         slot.finish_plan(result);

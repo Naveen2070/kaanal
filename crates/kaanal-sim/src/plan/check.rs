@@ -55,10 +55,15 @@ pub struct Check {
 }
 
 /// Runs `topo` at load factor `k` with `base`'s seed and checks it against `limit`. The window is
-/// sized for the candidate's own `floor`, so a slower node gets a longer one.
+/// sized for the candidate's own `floor`, so a slower node gets a longer one. With `keep_shape` the
+/// run keeps the shape and the window of `base` (see `point_cfg`).
 ///
 /// # Errors
 /// The point's failure: too large for `limits`, or any other run error.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the run's inputs, the pass line and the caps; a struct would only rename them"
+)]
 pub fn check(
     topo: &Topology,
     endpoints: &Endpoints,
@@ -67,8 +72,9 @@ pub fn check(
     k: f64,
     limit: &Limit,
     limits: &Limits,
+    keep_shape: bool,
 ) -> Result<Check, PointFail> {
-    let cfg = point_cfg(base, k, TARGET_REQUESTS, floor(topo));
+    let cfg = point_cfg(base, k, TARGET_REQUESTS, floor(topo), keep_shape);
     let point = run_point(topo, endpoints, chaos, &cfg, k, limits)?;
     let weakest = point
         .nodes

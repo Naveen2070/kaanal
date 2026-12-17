@@ -62,7 +62,18 @@ pub fn walk(
     walk_by(
         cfg,
         req,
-        &mut |t| check(t, endpoints, chaos, base, k, &req.limit, limits),
+        &mut |t| {
+            check(
+                t,
+                endpoints,
+                chaos,
+                base,
+                k,
+                &req.limit,
+                limits,
+                req.keep_shape,
+            )
+        },
         on_step,
     )
 }
