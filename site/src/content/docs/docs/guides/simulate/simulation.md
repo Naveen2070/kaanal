@@ -51,14 +51,15 @@ curl -s -X POST localhost:8080/__kaanal/sim/sweep \
 
 The `202` carries a `Location` header with the run's URL (`/__kaanal/sim/runs/s2`).
 
-| Field        | Meaning                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------- |
-| `profile`    | Profile name or inline object. Defaults to the first `traffic:` profile (`400` if none). |
-| `p99_ms`     | Max passing p99 latency in ms; `> 0` (default `1000`).                                   |
-| `error_pct`  | Max passing error share in percent, `0`–`100` (default `1`).                             |
-| `max_factor` | Top of the ladder, `1`–`64` (default `8`; `400` outside).                                |
-| `seed`       | Same seed at every point so points differ only in load (default `seed:`).                |
-| `scenario`   | Sweep under this scenario alone; otherwise uses active live chaos.                       |
+| Field        | Meaning                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| `profile`    | Profile name or inline object. Defaults to the first `traffic:` profile (`400` if none).              |
+| `p99_ms`     | Max passing p99 latency in ms; `> 0` (default `1000`).                                                |
+| `error_pct`  | Max passing error share in percent, `0`–`100` (default `1`).                                          |
+| `max_factor` | Top of the ladder, `1`–`64` (default `8`; `400` outside).                                             |
+| `seed`       | Same seed at every point so points differ only in load (default `seed:`).                             |
+| `keep_shape` | `true` runs every point under the profile's load shape and own duration (default `false`; see below). |
+| `scenario`   | Sweep under this scenario alone; otherwise uses active live chaos.                                    |
 
 Sweeps always run the **applied** system (`source`, `duration_s`, and `warmup_s` return `400`): each point sizes its window to ~20,000 reported requests (at least `10×` the slowest node's mean `proc`). It shares the single run slot (`409` if busy).
 
@@ -147,6 +148,10 @@ Over HTTP, `GET /__kaanal/sim/runs/{id}/report` returns `text/markdown` (or `?fo
 
 Under Results -> **Find where it breaks**, set p99 (ms) and error (%) limits and click **Start** (disabled in Live mode; switch to Batch). Studio plots a log-log curve, limit line, knee marker, and error strip, and keeps the fetched report for **Copy as Markdown** / **Save as a file** (`kaanal-sweep-<id>.md`). Sweeps from an earlier Apply or server boot are flagged as outdated.
 
+### Sweeping a shaped profile
+
+By default a sweep runs a steady stream at every point, because a window sized for a request count would change what a shape means (a spike at `10s` never fires in a 3-second window). Add `--keep-shape` (`"keep_shape": true`) to keep the profile's [load shape](/docs/guides/simulate/traffic/#load-shapes) instead: every point runs the profile's own `duration` and warmup at its load factor `k`, and the shape scales with it. Use it to ask "what load factor does my flash sale break at?", where a steady sweep would say the design holds. The cost is that a point is as long as the profile, and a high rate over a long window can pass the server's size caps, which stops the ladder as it does today (`stopped_at`). The record then says `keep_shape: true`, and the report's re-run command carries `--keep-shape`.
+
 ## Sizing a design: what would hold this load?
 
 A **sizing plan** answers _"what do I change so it holds N× traffic, and what does that cost?"_ (a relative what-if, never auto-applied; produces a **proposed draft**).
@@ -168,6 +173,10 @@ The **Walk** in detail:
 - **Size steps**: `instance` class in the same series of the region's price file (`m5.large` to `m5.xlarge`), `cpu.cores` on un-instanced nodes, `memory` only on `oom` failures, or `replicas`; caches get copies only.
 - **Never altered**: node kind, region, wires, rate limits, timeouts, breakers, or retries. Protect nodes with `--keep NODE`.
 - **Stops when**: the design holds, the node is unsizable, the plan is over `--budget` (when a priced step adds cost), two steps make no progress, or `--max-steps` (`1`–`100`, default `30`) is reached.
+
+### Planning for a shaped profile
+
+A plan checks every candidate at a steady rate by default. `--keep-shape` (`"keep_shape": true`) checks each one under the profile's load shape and own duration instead, so the plan holds the spike, not just the average. The proposed draft's re-check and the pricing run use the same setting, so the plan's numbers and the draft's agree. The report's re-run command carries `--keep-shape`.
 
 ### Cheapest search & provider comparison
 

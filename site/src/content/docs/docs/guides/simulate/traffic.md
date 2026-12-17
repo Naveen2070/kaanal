@@ -78,7 +78,7 @@ traffic:
 `bursty` is a two-state Markov-modulated Poisson process (MMPP): the same average load as a steady stream, but it arrives in clumps, so queues fill and the tail latency (p95 and p99) is worse than a steady stream of the same size would show. It is the quickest way to see how much headroom your system really needs. Expect a short run to land away from the average, because a few bursts decide it; use a duration of several `high + low` cycles or more.
 
 - **Reports:** the figures that compare the measured rate with the planned one (expected visits a second, the rate at which a node saturates) use the mean rate over the reported window, so a ramp up reports above `rps`.
-- **Only in runs of one profile:** `kaanal sim run` and `POST /__kaanal/sim/run` apply the shape. A sweep and the sizing planner (`sim plan`) test steady rates on purpose, to find where the system gives way, and ignore it. Live mode runs a steady stream.
+- **Runs apply it; sweeps and plans do not, unless asked:** `kaanal sim run` and `POST /__kaanal/sim/run` apply the shape. A sweep and the sizing planner (`sim plan`) test steady rates by default, to find where the system gives way, and ignore it. Add `--keep-shape` (`"keep_shape": true` in the API) and every point of the sweep, or every check of the plan, runs the profile's shape at its load factor. Live mode runs a steady stream.
 - **Size limits:** a run is checked at the shape's peak rate, so a `factor: 100` spike over a long run can be refused as too large even though its average is small.
 
 ## Generated profiles & missing profiles
