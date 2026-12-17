@@ -15,6 +15,8 @@ export interface PlanBody {
   budget_per_hour?: number;
   keep?: string[];
   max_steps?: number;
+  /** Check every candidate under the profile's load shape and own duration, not a steady stream. */
+  keep_shape?: boolean;
   /** Also look for the cheapest design (step 9c-2). */
   cheapest?: boolean;
   /** Seconds, 1 to 600; needs `cheapest`. */

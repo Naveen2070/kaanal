@@ -6,6 +6,7 @@
 import { useId } from "react";
 import type { PlanBody } from "../../data/api/types.plan";
 import { useDraft } from "../../data/store/draft";
+import { profileHasShape } from "../traffic/model";
 import { clean, toBody, type FormState, type Problems, type Provider } from "./planMath";
 
 const input = "h-7 w-24 rounded border border-control bg-sheet text-text px-1";
@@ -40,6 +41,7 @@ export function PlanForm({
   // with no readable draft there is no list to check against: send what was ticked
   const keep = names.length > 0 ? value.keep.filter((k) => names.includes(k)) : value.keep;
   const dirty = useDraft((s) => s.view?.dirty ?? false);
+  const shaped = profileHasShape(useDraft((s) => s.view?.doc ?? null));
   const out = toBody({ ...value, keep });
   const problems: Problems = "problems" in out ? out.problems : {};
   const set = (over: Partial<FormState>) => onChange((cur) => ({ ...cur, ...over }));
@@ -144,6 +146,18 @@ export function PlanForm({
             ))}
           </ul>
         </details>
+      ) : null}
+
+      {shaped ? (
+        <label className="mt-2 flex items-center gap-1">
+          <input
+            type="checkbox"
+            name="keep-shape"
+            checked={value.keepShape}
+            onChange={() => onChange((cur) => ({ ...cur, keepShape: !cur.keepShape }))}
+          />
+          Check under the profile's load shape
+        </label>
       ) : null}
 
       <label className="mt-2 flex items-center gap-1">

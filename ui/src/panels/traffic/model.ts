@@ -9,7 +9,7 @@
 
 import type { Doc, EdgeDoc, NodeDoc, Op } from "../../data/api/types";
 import { parseBytes } from "../details/units";
-import { shapeOps, shapeValue, type ShapeForm } from "./shape";
+import { shapeFrom, shapeOps, shapeValue, type ShapeForm } from "./shape";
 
 export const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 export type Method = (typeof METHODS)[number];
@@ -42,6 +42,12 @@ export function activeProfile(doc: Doc | null | undefined): string {
   return isObj(t) && Object.keys(t)[0] !== undefined
     ? (Object.keys(t)[0] as string)
     : DEFAULT_PROFILE;
+}
+
+/** Whether the active profile has a load shape (steady counts as none; one written by hand counts). */
+export function profileHasShape(doc: Doc | null | undefined): boolean {
+  const s = shapeFrom(doc, activeProfile(doc));
+  return s.foreign || s.kind !== "steady";
 }
 
 export const gatewayOf = (doc: Doc | null | undefined): string | null =>

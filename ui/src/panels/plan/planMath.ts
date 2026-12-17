@@ -14,6 +14,8 @@ export interface FormState {
   err: string;
   budget: string;
   keep: string[];
+  /** Check under the profile's load shape (only offered when it has one). */
+  keepShape: boolean;
   cheapest: boolean;
   time: string;
   runCap: string;
@@ -28,6 +30,7 @@ export const DEFAULT_FORM: FormState = {
   err: "1",
   budget: "",
   keep: [],
+  keepShape: false,
   cheapest: false,
   time: "150",
   runCap: "200",
@@ -87,6 +90,7 @@ export function toBody(f: FormState): { body: PlanBody } | { problems: Problems 
   };
   if (f.budget.trim() !== "") body.budget_per_hour = budget;
   if (f.keep.length > 0) body.keep = f.keep;
+  if (f.keepShape) body.keep_shape = true;
   if (f.cheapest) {
     body.cheapest = true;
     body.time_limit_s = time;

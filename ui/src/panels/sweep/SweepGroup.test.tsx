@@ -451,3 +451,34 @@ test("the_group_has_no_axe_violations", async () => {
   await screen.findByRole("img");
   await expectNoViolations(container);
 });
+
+const shapedView = (): DraftView => ({
+  ...view(),
+  doc: {
+    nodes: { gw: { type: "gateway" } },
+    edges: [],
+    traffic: { peak: { rps: 100, shape: { type: "spike", at: "10s", hold: "5s", factor: 4 } } },
+  },
+});
+
+test("keep_the_load_shape_is_offered_only_for_a_shaped_profile", () => {
+  mount();
+  expect(screen.queryByLabelText("Keep the load shape")).toBeNull();
+  cleanup();
+  useDraft.setState({ view: shapedView() });
+  mount();
+  expect(screen.getByLabelText("Keep the load shape")).toHaveProperty("checked", false);
+});
+
+test("a_ticked_keep_the_load_shape_is_sent_and_an_unticked_one_is_not", async () => {
+  useDraft.setState({ view: shapedView() });
+  const sent = mockFetch([
+    { status: 202, json: { id: "s1" } },
+    { json: { ...done(), state: "running" } },
+  ]);
+  mount();
+  fireEvent.click(screen.getByLabelText("Keep the load shape"));
+  fireEvent.click(screen.getByRole("button", { name: "Start" }));
+  await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0));
+  expect(sent[0]?.body).toEqual({ p99_ms: 1000, error_pct: 1, keep_shape: true });
+});
