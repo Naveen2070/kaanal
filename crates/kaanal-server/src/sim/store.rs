@@ -71,6 +71,9 @@ pub struct RunRecord {
     /// A sweep's highest load factor, as checked. `None` for a run.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max_factor: Option<f64>,
+    /// A sweep ran under the profile's load shape and window (`keep_shape`). Not serialised when off.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub keep_shape: bool,
     /// A sweep's design fingerprint: the system it swept (see `crate::fingerprint`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fingerprint: Option<String>,
@@ -114,6 +117,8 @@ pub struct SweepMeta {
     pub seed: u64,
     /// A sweep's highest load factor on the ladder; `None` for a plan.
     pub max_factor: Option<f64>,
+    /// A sweep kept the profile's load shape and window.
+    pub keep_shape: bool,
     /// The design fingerprint of the system in force.
     pub fingerprint: String,
     /// The posted profile when it was written out (label `inline`).
@@ -258,6 +263,7 @@ impl SimStore {
             proposed_draft: None,
             seed: meta.as_ref().map(|m| m.seed),
             max_factor: meta.as_ref().and_then(|m| m.max_factor),
+            keep_shape: meta.as_ref().is_some_and(|m| m.keep_shape),
             fingerprint: meta.as_ref().map(|m| m.fingerprint.clone()),
             live_chaos: meta.as_ref().and_then(|m| m.live_chaos.clone()),
             chaos_digest: meta.as_ref().map(|m| m.chaos_digest.clone()),
@@ -392,6 +398,7 @@ mod tests {
         SweepMeta {
             seed: 7,
             max_factor: Some(8.0),
+            keep_shape: false,
             fingerprint: "0123456789ab".into(),
             inline_profile: Some(serde_json::json!({ "rps": 1 })),
             live_chaos: Some(LiveChaos {
@@ -456,6 +463,7 @@ mod tests {
                 None,
                 SweepMeta {
                     max_factor: None,
+                    keep_shape: false,
                     ..meta()
                 },
             )

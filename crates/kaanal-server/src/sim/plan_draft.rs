@@ -13,7 +13,7 @@ use std::time::Duration;
 use kaanal_core::EffectiveChaos;
 use kaanal_core::cost::CostReport;
 use kaanal_core::resize::MoveKind;
-use kaanal_sim::plan::{Effect, FamilyAnswer, PlanVerdict, Step, check};
+use kaanal_sim::plan::{Effect, FamilyAnswer, PlanVerdict, Request, Step, check};
 use kaanal_sim::sweep::{Limit, PointFail, Verdict};
 use kaanal_sim::{Limits, SimConfig, Stream};
 use serde::{Deserialize, Serialize};
@@ -63,6 +63,9 @@ pub struct PlanAsked {
     pub keep: Vec<String>,
     /// The most steps.
     pub max_steps: u32,
+    /// Every check kept the profile's load shape and window (`keep_shape`); not serialised when off.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub keep_shape: bool,
     /// The cheapest search's fields (Step 9c-2); `None` for a plain plan, and then not serialised.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cheapest: Option<CheapestAsked>,
@@ -258,7 +261,7 @@ pub(crate) fn verify(
     chaos: &EffectiveChaos,
     base: &SimConfig,
     k: f64,
-    limit: &Limit,
+    req: &Request,
 ) -> Result<(Verify, Arc<Generation>), String> {
     let built = build_draft(text, &st.dir, st.drawn_seed, st.auth_key.clone(), st.port)
         .map_err(|d| format!("the proposed draft does not build: {}", d.message))?;
@@ -282,9 +285,9 @@ pub(crate) fn verify(
         chaos,
         base,
         k,
-        limit,
+        &req.limit,
         &Limits::server(),
-        false,
+        req.keep_shape,
     )
     .map_err(|e| match e {
         PointFail::TooLarge(m) | PointFail::Other(m) => {
@@ -294,7 +297,7 @@ pub(crate) fn verify(
     let job = Job {
         g: Arc::new(g),
         chaos: chaos.clone(),
-        cfg: price_cfg(base, k),
+        cfg: price_cfg(base, k, req.keep_shape),
     };
     let (_, _, cost) =
         execute_run(&job).map_err(|e| format!("the pricing run of the proposed draft: {e}"))?;
@@ -360,16 +363,30 @@ pub(crate) fn same_design(st: &AppState, applied: &str, g: &Generation) -> Resul
 
 /// **Private.** `base` at `k` times every stream's rate, its window the profile's or the one that
 /// gives about [`PRICE_REQUESTS`] requests, whichever is shorter (at least a second); warmup a tenth.
-pub(crate) fn price_cfg(base: &SimConfig, k: f64) -> SimConfig {
+/// With `keep_shape` the streams keep their shape and the run keeps `base`'s own window and warmup,
+/// as the plan's checks do, so the cost is that of the run the plan was judged on.
+pub(crate) fn price_cfg(base: &SimConfig, k: f64, keep_shape: bool) -> SimConfig {
     let streams: Vec<Stream> = base
         .streams
         .iter()
         .map(|s| Stream {
             rate_per_s: s.rate_per_s * k,
-            shape: kaanal_sim::Shape::Steady,
+            shape: if keep_shape {
+                s.shape
+            } else {
+                kaanal_sim::Shape::Steady
+            },
             ..s.clone()
         })
         .collect();
+    if keep_shape {
+        return SimConfig {
+            streams,
+            duration: base.duration,
+            warmup: base.warmup,
+            seed: base.seed,
+        };
+    }
     let rate: f64 = streams.iter().map(|s| s.rate_per_s).sum();
     let profile = base.duration.saturating_sub(base.warmup);
     let window = Duration::try_from_secs_f64(PRICE_REQUESTS / rate)
@@ -544,7 +561,7 @@ nodes:
             warmup: Duration::from_secs(6),
             seed: 7,
         };
-        let c = price_cfg(&base, 4.0);
+        let c = price_cfg(&base, 4.0, false);
         assert_eq!(c.streams[0].rate_per_s, 400.0);
         assert_eq!(
             c.duration.saturating_sub(c.warmup),
@@ -553,9 +570,9 @@ nodes:
         );
         assert_eq!(c.seed, 7);
         assert_eq!(
-            price_cfg(&base, 0.5)
+            price_cfg(&base, 0.5, false)
                 .duration
-                .saturating_sub(price_cfg(&base, 0.5).warmup),
+                .saturating_sub(price_cfg(&base, 0.5, false).warmup),
             Duration::from_secs(60),
             "the profile's window"
         );

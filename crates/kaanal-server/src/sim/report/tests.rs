@@ -81,6 +81,7 @@ fn rec() -> RunRecord {
         proposed_draft: None,
         seed: Some(42),
         max_factor: Some(8.0),
+        keep_shape: false,
         fingerprint: Some("0123456789ab".into()),
         inline_profile: None,
         live_chaos: Some(LiveChaos {
@@ -168,6 +169,7 @@ fn a_running_failed_or_run_record_is_refused() {
         },
         RunRecord {
             max_factor: None,
+            keep_shape: false,
             ..rec()
         },
         RunRecord {

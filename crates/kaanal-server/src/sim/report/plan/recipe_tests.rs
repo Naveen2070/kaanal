@@ -268,3 +268,13 @@ fn names_with_markdown_and_format_characters_cannot_break_the_report() {
     assert!(m.contains("not walked: \\- x"), "{m}");
     assert!(m.contains("  - \\+ x"), "{m}");
 }
+
+#[test]
+fn the_recipe_repeats_keep_shape_after_the_seed_and_only_when_it_was_on() {
+    assert!(!command_of(&rec()).contains("--keep-shape"));
+    let r = with(|p| p.request.keep_shape = true);
+    assert_eq!(
+        command_of(&r),
+        "kaanal sim plan --profile=peak --target=2.5x --p99 1s --errors 1% --budget=2.00 --keep=cache --max-steps 30 --seed 7 --keep-shape"
+    );
+}
