@@ -258,7 +258,7 @@ pub(crate) fn run_cheapest(
                 Ok(s) => s,
                 Err(reason) => return ProviderSection::Skipped { provider, reason },
             };
-            let price = price_cfg(&job.cfg, factor);
+            let price = price_cfg(&job.cfg, factor, req.keep_shape);
             let cost = match price_design(&s.plan.config, &job.g.endpoints, &job.chaos, &price) {
                 Ok(c) => c,
                 Err(e) => {

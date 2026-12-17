@@ -105,6 +105,7 @@ pub(crate) fn sweep_report(rec: &RunRecord, version: &str) -> Result<SweepReport
             "command": command,
             "seed": seed,
             "max_factor": max_factor,
+            "keep_shape": rec.keep_shape,
             "profile": rec.profile,
             "inline_profile": rec.inline_profile,
             "scenario": rec.scenario,
@@ -392,6 +393,9 @@ fn command(rec: &RunRecord, s: &SweepResult, max_factor: f64, seed: u64) -> Stri
     let mut c = format!(
         "kaanal sim sweep {profile} --p99 {p99} --errors {errors} --max-factor {max_factor} --seed {seed}"
     );
+    if rec.keep_shape {
+        c.push_str(" --keep-shape");
+    }
     if let Some(sc) = &rec.scenario {
         let _ = write!(c, " --scenario={}", shell(sc));
     }

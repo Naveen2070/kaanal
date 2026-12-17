@@ -566,6 +566,9 @@ fn command(rec: &RunRecord, p: &PlanDoc, seed: u64) -> Result<String, ReportErro
         c.push_str(&cheapest::flags(ch));
     }
     let _ = write!(c, " --seed {seed}");
+    if r.keep_shape {
+        c.push_str(" --keep-shape");
+    }
     if let Some(sc) = &rec.scenario {
         let _ = write!(c, " --scenario={}", shell(sc));
     }

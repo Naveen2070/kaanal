@@ -44,6 +44,11 @@ pub struct SweepBody {
     /// Highest load factor on the ladder: 1 to 64 (default 8).
     #[serde(default)]
     max_factor: Option<f64>,
+    /// Run every point under the profile's load shape and window, not a steady stream with a
+    /// window sized for about 20 000 requests (default false). Each point then runs the profile's
+    /// own duration at its load factor, so a long profile makes long points.
+    #[serde(default)]
+    keep_shape: bool,
 }
 
 /// **Private.** The pass line from a body's `p99_ms` (default 1000) and `error_pct` (default 1),
@@ -78,6 +83,7 @@ fn options(b: &SweepBody) -> Result<Options, Reject> {
     Ok(Options {
         limit,
         max_factor,
+        keep_shape: b.keep_shape,
         ..Options::default()
     })
 }
@@ -136,6 +142,7 @@ pub async fn post_sweep(State(st): State<Arc<AppState>>, body: Bytes) -> Result<
             SweepMeta {
                 seed: b.seed.unwrap_or(g.seed),
                 max_factor: Some(opts.max_factor),
+                keep_shape: opts.keep_shape,
                 fingerprint: g.fingerprint.clone(),
                 inline_profile,
                 live_chaos: snap.map(|e| live_chaos(&g, &e)),

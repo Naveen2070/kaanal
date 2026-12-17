@@ -171,6 +171,7 @@ pub(super) fn doc() -> PlanDoc {
             budget_micro_usd_hr: Some(2_000_000),
             keep: vec!["cache".into()],
             max_steps: 30,
+            keep_shape: false,
             cheapest: None,
         },
         verdict: PlanVerdict::Holds,
@@ -240,6 +241,7 @@ pub(super) fn rec() -> RunRecord {
         proposed_draft: Some("version: 1\n".into()),
         seed: Some(7),
         max_factor: None,
+        keep_shape: false,
         fingerprint: Some("0123456789ab".into()),
         inline_profile: None,
         live_chaos: Some(LiveChaos {

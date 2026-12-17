@@ -63,6 +63,11 @@ pub struct PlanBody {
     /// The most steps, up to 100 (default 30).
     #[serde(default)]
     max_steps: Option<u32>,
+    /// Check every candidate under the profile's load shape and window, not a steady stream with a
+    /// window sized for a request count (default false). Without a `shape:` the profile is steady
+    /// either way, but the window is then the profile's own.
+    #[serde(default)]
+    keep_shape: bool,
     /// Search for the cheapest design that holds, with provider sections (Step 9c-2; default false).
     #[serde(default)]
     cheapest: bool,
@@ -227,6 +232,7 @@ pub async fn post_plan(State(st): State<Arc<AppState>>, body: Bytes) -> Result<R
         budget_micro_usd_hr,
         keep: b.keep,
         max_steps,
+        keep_shape: b.keep_shape,
         cheapest,
     };
     let applied = ready_to_start(&st, &g).await?;
@@ -239,6 +245,7 @@ pub async fn post_plan(State(st): State<Arc<AppState>>, body: Bytes) -> Result<R
             SweepMeta {
                 seed: b.seed.unwrap_or(g.seed),
                 max_factor: None,
+                keep_shape: false,
                 fingerprint: g.fingerprint.clone(),
                 inline_profile,
                 live_chaos: snap.map(|e| live_chaos(&g, &e)),
@@ -262,7 +269,7 @@ pub async fn post_plan(State(st): State<Arc<AppState>>, body: Bytes) -> Result<R
             budget_micro_usd_hr: asked.budget_micro_usd_hr,
             keep: asked.keep.clone(),
             max_steps: asked.max_steps,
-            keep_shape: false,
+            keep_shape: asked.keep_shape,
         };
         let result = run_plan(&st, &id2, &job, &r, &applied, asked);
         slot.finish_plan(result);
@@ -314,7 +321,7 @@ fn run_plan(
     let text = proposed_text(applied, &plan.steps)
         .map_err(|e| internal(format!("the proposed draft cannot be written: {e}")))?;
     let (verify, proposed) =
-        verify(st, &text, g, &job.chaos, &job.cfg, k, &req.limit).map_err(internal)?;
+        verify(st, &text, g, &job.chaos, &job.cfg, k, req).map_err(internal)?;
     round_trip(&plan.end, &verify).map_err(internal)?;
     let claims = matches!(
         plan.verdict,
@@ -489,6 +496,7 @@ mod tests {
         SweepMeta {
             seed: 1,
             max_factor: None,
+            keep_shape: false,
             fingerprint: "0123456789ab".into(),
             inline_profile: None,
             live_chaos: Some(LiveChaos {

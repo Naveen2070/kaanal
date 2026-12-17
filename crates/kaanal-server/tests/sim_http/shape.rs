@@ -117,3 +117,107 @@ async fn an_inline_profile_may_carry_a_shape_and_a_bad_one_is_refused() {
     assert_eq!(code, 400, "{v}");
     assert!(v["error"].as_str().unwrap().contains("hold"), "{v}");
 }
+
+// `keep_shape` on a sweep and on a plan: each point or check runs the profile's own window under
+// its shape, not a steady stream with a window sized for a request count.
+
+/// The plan fixture (a database of 100 req/s behind the app) plus a `spiky` profile: 30 req/s
+/// for 20 s with a 4 s spike to three times that.
+fn spiky_config() -> String {
+    format!(
+        "{}  spiky:
+    rps: 30
+    duration: 20s
+    shape: {{ type: spike, at: 6s, hold: 4s, factor: 3 }}
+    journeys: [ {{ endpoint: 'GET /users/{{id}}' }} ]
+",
+        crate::plan::config()
+    )
+}
+
+async fn sweep_done(s: &Srv, body: Value) -> Value {
+    let r = s
+        .send(reqwest::Method::POST, "/__kaanal/sim/sweep", Some(body))
+        .await;
+    assert_eq!(r.status(), 202);
+    let v: Value = r.json().await.unwrap();
+    crate::plan::finished(s, v["id"].as_str().unwrap()).await
+}
+
+#[tokio::test]
+async fn a_sweep_keeps_the_profile_window_and_says_so_only_when_asked() {
+    let s = start(&spiky_config()).await;
+    let kept = sweep_done(
+        &s,
+        json!({ "profile": "spiky", "max_factor": 1, "keep_shape": true }),
+    )
+    .await;
+    assert_eq!(kept["state"], "done", "{kept}");
+    assert_eq!(kept["keep_shape"], true);
+    // 20 s of the profile at most 30/s plus the spike: a few hundred requests a point, where the
+    // default sizes every point for about 20 000
+    let points = kept["sweep"]["points"].as_array().unwrap();
+    assert_ne!(points.len(), 0);
+    for p in points {
+        assert!(p["requests"].as_u64().unwrap() < 3000, "{p}");
+    }
+    let plain = sweep_done(&s, json!({ "profile": "spiky", "max_factor": 1 })).await;
+    assert!(plain.get("keep_shape").is_none(), "{plain}");
+    assert!(plain["sweep"]["points"][0]["requests"].as_u64().unwrap() > 10_000);
+}
+
+#[tokio::test]
+async fn the_sweep_report_repeats_keep_shape_in_its_command() {
+    let s = start(&spiky_config()).await;
+    let done = sweep_done(
+        &s,
+        json!({ "profile": "spiky", "max_factor": 1, "keep_shape": true }),
+    )
+    .await;
+    let id = done["id"].as_str().unwrap();
+    let v: Value = s
+        .get(&format!("/__kaanal/sim/runs/{id}/report?format=json"))
+        .await
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(v["recipe"]["keep_shape"], true, "{v}");
+    assert!(
+        v["recipe"]["command"]
+            .as_str()
+            .unwrap()
+            .contains(" --keep-shape"),
+        "{v}"
+    );
+}
+
+#[tokio::test]
+async fn a_plan_keeps_the_shape_and_the_record_says_so() {
+    let s = start(&spiky_config()).await;
+    let done = crate::plan::planned(
+        &s,
+        json!({ "profile": "spiky", "seed": 7, "target": { "multiple": 1 }, "keep_shape": true }),
+    )
+    .await;
+    assert_eq!(done["state"], "done", "{done}");
+    assert_eq!(done["plan"]["request"]["keep_shape"], true, "{done}");
+    let plain = crate::plan::planned(
+        &s,
+        json!({ "profile": "spiky", "seed": 7, "target": { "multiple": 1 } }),
+    )
+    .await;
+    assert!(plain["plan"]["request"].get("keep_shape").is_none());
+}
+
+#[tokio::test]
+async fn keep_shape_must_be_a_boolean() {
+    let s = start(&spiky_config()).await;
+    let r = s
+        .send(
+            reqwest::Method::POST,
+            "/__kaanal/sim/sweep",
+            Some(json!({ "profile": "spiky", "keep_shape": "yes" })),
+        )
+        .await;
+    assert_eq!(r.status(), 400);
+}
