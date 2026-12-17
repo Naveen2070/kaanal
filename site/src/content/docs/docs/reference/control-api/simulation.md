@@ -24,14 +24,15 @@ Starts a simulation run.
 
 Starts a load sweep of the system in force. See [Simulation](/docs/guides/simulate/simulation/#load-sweep-where-does-it-break).
 
-**Body**: `{ "profile"?, "seed"?, "scenario"?, "p99_ms"?, "error_pct"?, "max_factor"? }`
+**Body**: `{ "profile"?, "seed"?, "scenario"?, "p99_ms"?, "error_pct"?, "max_factor"?, "keep_shape"? }`
 
-| Field        | Rules                                                                |
-| ------------ | -------------------------------------------------------------------- |
-| `profile`    | Defaults to the first `traffic:` profile (`400` when there is none). |
-| `p99_ms`     | Above `0` (default `1000`).                                          |
-| `error_pct`  | `0` to `100` (default `1`).                                          |
-| `max_factor` | `1` to `64` (default `8`).                                           |
+| Field        | Rules                                                                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `profile`    | Defaults to the first `traffic:` profile (`400` when there is none).                                                                                                                   |
+| `p99_ms`     | Above `0` (default `1000`).                                                                                                                                                            |
+| `error_pct`  | `0` to `100` (default `1`).                                                                                                                                                            |
+| `max_factor` | `1` to `64` (default `8`).                                                                                                                                                             |
+| `keep_shape` | `true` runs every point under the profile's load shape and own duration, not a steady stream sized for about 20 000 requests (default `false`). A long profile then makes long points. |
 
 `source`, `duration_s`, and `warmup_s` are refused (`400`, unknown field).
 
@@ -46,7 +47,7 @@ Starts a load sweep of the system in force. See [Simulation](/docs/guides/simula
 
 Starts a sizing plan of the system in force.
 
-**Body**: `{ "target", "profile"?, "seed"?, "scenario"?, "p99_ms"?, "error_pct"?, "budget_per_hour"?, "keep"?, "max_steps"?, "cheapest"?, "time_limit_s"?, "run_cap"?, "providers"? }`
+**Body**: `{ "target", "profile"?, "seed"?, "scenario"?, "p99_ms"?, "error_pct"?, "budget_per_hour"?, "keep"?, "max_steps"?, "keep_shape"?, "cheapest"?, "time_limit_s"?, "run_cap"?, "providers"? }`
 
 | Field             | Rules                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -54,6 +55,7 @@ Starts a sizing plan of the system in force.
 | `budget_per_hour` | Dollars an hour of the priced nodes (money in the record is in `micro_usd_hr`, and the label says the figures are estimates in dollars an hour). Counts per-use prices at the visits of the target run; the verdict is re-judged from the re-check's cost, and `budget_check` (`budget_micro_usd_hr`, `cost_micro_usd_hr`, `rejudged`) reports whether those prices turned `holds` into `over_budget`. |
 | `keep`            | Node names the plan must not move.                                                                                                                                                                                                                                                                                                                                                                     |
 | `max_steps`       | `1` to `100` (default `30`). A database-family walk takes at most `10` steps.                                                                                                                                                                                                                                                                                                                          |
+| `keep_shape`      | `true` checks every candidate, and prices the proposed draft, under the profile's load shape and own duration (default `false`, a steady stream with a window sized for the check).                                                                                                                                                                                                                    |
 
 #### Cheapest mode (`"cheapest": true`)
 
@@ -104,7 +106,7 @@ Returns `{ "runs": [...] }`: the last eight runs (oldest first) without `summary
 Returns one run record (`404` once pushed out of the last eight).
 
 - **Common fields**: `kind` (`run`, `sweep`, or `plan`), `state` (`running`, `done`, `failed`), `generation`, `source`, `draft_rev` (for a draft run, else `null`), `profile`, `scenario`, `started_ms`, `finished_ms`, and `summary` or `error`.
-- **Sweeps (`kind: "sweep"`):** omits `summary`/`cost`. Includes `sweep_points` (grows while running; cleared when `done`, because `sweep.points` then holds them all; kept if the sweep fails), `seed`, `max_factor`, `fingerprint` (12 hex digits over the design files the build read, not the chaos), `chaos_digest` (12 hex digits over the compiled chaos it ran under), optional `live_chaos` / `runtime_scenarios` / `inline_profile`. Once `done`, `sweep` holds `label`, `limit` (`{ p99_ms, error_rate }`, the error rate as a fraction), `points`, `verdict`, `recovers_at`, `stopped_at`, `first_to_saturate`, `dominant_cause`, and `warnings`.
+- **Sweeps (`kind: "sweep"`):** omits `summary`/`cost`. Includes `sweep_points` (grows while running; cleared when `done`, because `sweep.points` then holds them all; kept if the sweep fails), `seed`, `max_factor`, `keep_shape` (only when on), `fingerprint` (12 hex digits over the design files the build read, not the chaos), `chaos_digest` (12 hex digits over the compiled chaos it ran under), optional `live_chaos` / `runtime_scenarios` / `inline_profile`. Once `done`, `sweep` holds `label`, `limit` (`{ p99_ms, error_rate }`, the error rate as a fraction), `points`, `verdict`, `recovers_at`, `stopped_at`, `first_to_saturate`, `dominant_cause`, and `warnings`.
 - **Plans (`kind: "plan"`)**: no `summary`. Includes `plan_steps` (omitted while empty), `seed`, `fingerprint`, `chaos_digest`, and once `done`, `proposed_draft` and `plan` (`request`, `start`, `steps` with `menu`, `end`, `verdict`, `families`, `unpriced_nodes`, `verify` (including `verify.cost`), `measured_knee`, `price_before`, `price_after`, and `words`).
   - `verdict.kind` is one of the values in the table below.
   - Money values are in `micro_usd_hr` (millionths of a dollar an hour).
