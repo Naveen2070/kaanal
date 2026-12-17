@@ -87,7 +87,7 @@ pub(crate) fn sweep_report(rec: &RunRecord, version: &str) -> Result<SweepReport
         .as_deref()
         .ok_or(ReportError::Internal("chaos_digest"))?;
     let command = command(rec, s, max_factor, seed);
-    let json = json!({
+    let mut json = json!({
         "report_version": REPORT_VERSION,
         "label": s.label,
         "id": rec.id,
@@ -105,7 +105,6 @@ pub(crate) fn sweep_report(rec: &RunRecord, version: &str) -> Result<SweepReport
             "command": command,
             "seed": seed,
             "max_factor": max_factor,
-            "keep_shape": rec.keep_shape,
             "profile": rec.profile,
             "inline_profile": rec.inline_profile,
             "scenario": rec.scenario,
@@ -118,6 +117,10 @@ pub(crate) fn sweep_report(rec: &RunRecord, version: &str) -> Result<SweepReport
             "kaanal_version": version,
         },
     });
+    // only when on, so a sweep that did not ask has the report it always had
+    if rec.keep_shape {
+        json["recipe"]["keep_shape"] = json!(true);
+    }
     let mut md = String::new();
     // `write!` into a String cannot fail: the results are dropped
     let _ = write!(
