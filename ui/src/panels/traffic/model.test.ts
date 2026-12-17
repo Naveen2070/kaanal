@@ -17,6 +17,7 @@ import {
   targetsOfChain,
   type Row,
 } from "./model";
+import { STEADY } from "./shape";
 
 const doc = (over: Partial<Doc> = {}): Doc => ({
   nodes: {
@@ -359,4 +360,24 @@ test("sizes_written_with_a_unit_are_read_and_stay_as_written_until_the_row_chang
     traffic: { peak: { rps: 1, journeys: [{ endpoint: "GET /a", req_bytes: "big" }] } },
   });
   expect(rowsFrom(odd, "peak")[0]?.reqKb).toBe(0);
+});
+
+test("buildOps_with_a_shape_gives_a_new_profile_its_shape_in_one_value", () => {
+  const doc: Doc = { nodes: { gw: { type: "gateway" } } };
+  const ops = buildOps(doc, "peak", [blankRow()], { ...STEADY, kind: "ramp" });
+  const traffic = ops.find((o) => o.op === "insert" && o.path[0] === "traffic");
+  expect(traffic).toMatchObject({ op: "insert" });
+  expect((traffic as { value: unknown }).value).toMatchObject({
+    peak: { shape: { type: "ramp", from: 0.5, to: 2 } },
+  });
+});
+
+test("buildOps_without_a_shape_leaves_the_profile_shape_alone", () => {
+  const doc: Doc = {
+    nodes: { gw: { type: "gateway" } },
+    traffic: { peak: { rps: 10, journeys: [], shape: { type: "ramp", from: 1, to: 2 } } },
+  };
+  expect(
+    buildOps(doc, "peak", [blankRow()]).some((o) => "path" in o && o.path.includes("shape")),
+  ).toBe(false);
 });

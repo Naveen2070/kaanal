@@ -26,6 +26,8 @@ import { SIZE_UNITS } from "../details/units";
 import { useMode } from "../../data/store/mode";
 import { EditResponse, useEditedRoutes } from "../details/EditResponse";
 import { ServicePicker } from "./ServicePicker";
+import { ShapePicker } from "./ShapePicker";
+import { shapeFrom, shapeProblems, type ShapeForm } from "./shape";
 import { closeTrafficBuilder } from "./store";
 
 /** A row's size (KB, NaN while the box is empty) as the text of a box, and back. */
@@ -55,6 +57,7 @@ export function TrafficBuilder() {
     const r = rowsFrom(doc, profile);
     return r.length > 0 ? r : [blankRow()];
   });
+  const [shape, setShape] = useState<ShapeForm>(() => shapeFrom(doc, profile));
   /** The row whose "sends to" list is open. */
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,13 +78,13 @@ export function TrafficBuilder() {
 
   const set = (i: number, over: Partial<Row>) =>
     setRows((rs) => rs.map((r, k) => (k === i ? { ...r, ...over } : r)));
-  const wrong = problems(rows, doc);
+  const wrong = [...problems(rows, doc), ...shapeProblems(shape)];
   const fresh = newConnections(doc, rows);
 
   const apply = async () => {
     if (!doc || wrong.length > 0 || busy) return;
     setBusy(true);
-    const ok = await patch(buildOps(doc, profile, rows));
+    const ok = await patch(buildOps(doc, profile, rows, shape));
     setBusy(false);
     if (!ok) return; // the refusal is already a notice, and the rows stay for another try
     notify.success(
@@ -118,6 +121,7 @@ export function TrafficBuilder() {
       </div>
 
       <div className="px-5 py-4">
+        <ShapePicker value={shape} onChange={setShape} />
         <ol className="m-0 flex list-none flex-col gap-2 p-0">
           {rows.map((r, i) => {
             const n = i + 1;

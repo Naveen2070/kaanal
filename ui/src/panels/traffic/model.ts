@@ -9,6 +9,7 @@
 
 import type { Doc, EdgeDoc, NodeDoc, Op } from "../../data/api/types";
 import { parseBytes } from "../details/units";
+import { shapeOps, shapeValue, type ShapeForm } from "./shape";
 
 export const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 export type Method = (typeof METHODS)[number];
@@ -189,9 +190,10 @@ function endpointOf(r: Row, old: unknown): Obj {
  * row, and an edge from the gateway to every service a row sends to that has none yet. One patch,
  * so one undo. A row that was removed leaves its endpoint in the file (it is still a route), except
  * the auth component's own routes (`POST /login`, the JWKS route): an entry there is only a
- * customisation of the built-in, so one no row uses is dropped.
+ * customisation of the built-in, so one no row uses is dropped. With a `shape`, the profile's
+ * `shape:` is written (or removed) in the same patch.
  */
-export function buildOps(doc: Doc, profile: string, rows: Row[]): Op[] {
+export function buildOps(doc: Doc, profile: string, rows: Row[], shape?: ShapeForm): Op[] {
   const ops: Op[] = [];
   const gateway = gatewayOf(doc);
 
@@ -245,19 +247,23 @@ export function buildOps(doc: Doc, profile: string, rows: Row[]): Op[] {
     ...(r.reqKb > 0 && { req_bytes: sized(r, "req_bytes", r.reqKb) }),
     ...(r.respKb > 0 && { resp_bytes: sized(r, "resp_bytes", r.respKb) }),
   }));
+  // a profile made here takes its shape in the same value; one that exists gets its own op
+  const shaped = shape ? shapeValue(shape) : null;
+  const fresh = { rps: DEFAULT_RPS, journeys, ...(shaped && !shape?.foreign && { shape: shaped }) };
   if (current) {
     ops.push({
       op: "journeys" in current ? "set" : "insert",
       path: ["traffic", profile, "journeys"],
       value: journeys,
     });
+    if (shape) ops.push(...shapeOps(doc, profile, shape));
   } else if (traffic) {
-    ops.push({ op: "insert", path: ["traffic", profile], value: { rps: DEFAULT_RPS, journeys } });
+    ops.push({ op: "insert", path: ["traffic", profile], value: fresh });
   } else {
     ops.push({
       op: "traffic" in doc ? "set" : "insert",
       path: ["traffic"],
-      value: { [profile]: { rps: DEFAULT_RPS, journeys } },
+      value: { [profile]: fresh },
     });
   }
 
