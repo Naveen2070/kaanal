@@ -430,7 +430,15 @@ fn logs_follow_exits_2_on_down() {
     let down = up.run(&["down"]);
     assert_eq!(down.status.code(), Some(0), "{}", stderr(&down));
     assert_eq!(f.exit_code(20), Some(2));
-    let errs: Vec<String> = f.err.try_iter().collect();
+    // The notice was written before the exit, but the reader thread may not have passed it on yet
+    // (it did not on a loaded macOS runner), so wait for it instead of looking once.
+    let mut errs: Vec<String> = Vec::new();
+    let end = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < end && !errs.iter().any(|l| l.contains("kaanal stopped")) {
+        if let Ok(l) = f.err.recv_timeout(Duration::from_millis(100)) {
+            errs.push(l);
+        }
+    }
     assert!(
         errs.iter()
             .any(|l| l.contains("kaanal stopped (the server shut down)")),
