@@ -1,10 +1,19 @@
-Tag: v0.1.1
+Tag: v0.2.0
 
-# Kaanal v0.1.1
+# Kaanal v0.2.0
 
 Kaanal (கானல், "mirage") is a single binary that pretends to be your backend. Give it an OpenAPI 3.0 file and a small YAML topology, and it serves realistic mock data with the timing and failures of the system behind it. Studio, its graphical editor, lets you build that system, break it, run load against it and see where it gives way.
 
-This is the first public release. Versions below 1.0 may change between releases.
+This release adds load shapes, server-sent event mocks, OpenAPI import and run comparison in Studio. Versions below 1.0 may change between releases.
+
+## What's new since 0.1.1
+
+- **Load shapes.** A traffic profile takes `shape:` (`ramp`, `spike` or `bursty`), so load rises, jumps or arrives in bursts instead of staying flat. Studio's traffic builder has a shape picker, and reports expect the rate a shape actually offers.
+- **Shapes in sweeps and plans.** `--keep-shape` on `kaanal sim sweep` and `kaanal sim plan` (also in the control API and Studio) keeps a profile's shape and window instead of replacing it with a steady stream. Off by default, so existing runs and reports are unchanged.
+- **Server-sent events.** A GET endpoint takes `stream:` with a list of events, an interval and `repeat`, and answers as `text/event-stream`.
+- **OpenAPI import in Studio.** `kaanal init` with no spec starts an empty Studio, where **Import OpenAPI file** builds a starter draft from a spec.
+- **Run compare.** Pick any two saved runs in Studio and see what changed.
+- **Friendlier start-up.** Clearer errors when `kaanal up` cannot start, and a releases page on the docs site.
 
 ## Highlights
 

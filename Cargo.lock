@@ -1169,7 +1169,7 @@ dependencies = [
 
 [[package]]
 name = "kaanal"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "clap",
  "clap_complete",
@@ -1191,7 +1191,7 @@ dependencies = [
 
 [[package]]
 name = "kaanal-core"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "base64",
  "humantime-serde",
@@ -1211,7 +1211,7 @@ dependencies = [
 
 [[package]]
 name = "kaanal-data"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "jsonschema",
  "rand",
@@ -1225,7 +1225,7 @@ dependencies = [
 
 [[package]]
 name = "kaanal-server"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "axum",
  "base64",
@@ -1252,7 +1252,7 @@ dependencies = [
 
 [[package]]
 name = "kaanal-sim"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "kaanal-core",
  "rand",
@@ -1263,7 +1263,7 @@ dependencies = [
 
 [[package]]
 name = "kaanal-winhandle"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "windows-sys 0.101.0",
 ]
