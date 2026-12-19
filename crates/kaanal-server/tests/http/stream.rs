@@ -102,3 +102,25 @@ async fn a_client_that_hangs_up_stops_the_stream() {
     let again = s.get("/users").await;
     assert_eq!(again.status(), 200);
 }
+
+/// The docs' own example: a stream on a route no spec defines is a static endpoint, like one with
+/// an `override`.
+#[tokio::test]
+async fn a_stream_route_needs_no_spec_entry() {
+    let s = start_yaml(&with(
+        "  \"GET /prices\":\n    stream:\n      interval: 0s\n      events: [{ data: a }]\n",
+    ))
+    .await;
+    let r = s.get("/prices").await;
+    assert_eq!(r.status(), 200);
+    assert_eq!(r.headers()["content-type"], "text/event-stream");
+    assert_eq!(r.text().await.unwrap(), "data: a\n\n");
+    let head = s
+        .client
+        .head(format!("{}/prices", s.base))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(head.status(), 200);
+    assert_eq!(head.headers()["content-type"], "text/event-stream");
+}

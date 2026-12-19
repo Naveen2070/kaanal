@@ -131,7 +131,7 @@ Keys are `loading`, `empty`, `error` and `slow`; `success` is the normal respons
 
 ## Static endpoints
 
-An entry with an `override` that no spec defines is a static endpoint. It needs a gateway, which answers it (paying its `proc` and running its auth calls).
+An entry with an `override` or a `stream` that no spec defines is a static endpoint. It needs a gateway, which answers it (paying its `proc` and running its auth calls).
 
 ```yaml
 "GET /health": { override: { body: { ok: true } } }

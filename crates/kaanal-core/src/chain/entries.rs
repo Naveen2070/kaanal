@@ -207,10 +207,12 @@ impl Compiler<'_> {
             jobs.push(job);
         }
         self.builtin_jobs(routes, &mut entries, &mut jobs);
-        // GET entries with an override: a HEAD entry for one is served as a copy of it.
+        // An entry no spec defines is a static route when it says what to answer: `override:` or
+        // `stream:`. A HEAD entry for a static GET is served as a copy of it.
+        let answers = |e: &Entry| e.cfg.response.is_some() || e.cfg.stream.is_some();
         let static_gets: Vec<String> = entries
             .iter()
-            .filter(|(k, e)| k.starts_with("GET ") && e.cfg.response.is_some())
+            .filter(|(k, e)| k.starts_with("GET ") && answers(e))
             .map(|(k, _)| k.clone())
             .collect();
         for (key, e) in entries {
@@ -227,7 +229,7 @@ impl Compiler<'_> {
             } else if let Some(auth) = builtin {
                 responder = Some(Responder::Jwks);
                 (Some(auth), Op::Read)
-            } else if e.cfg.response.is_none()
+            } else if !answers(&e)
                 && static_gets.contains(&format!("GET {}", e.path))
                 && e.method == "HEAD"
             {
@@ -236,7 +238,7 @@ impl Compiler<'_> {
                     e.written
                 ));
                 continue;
-            } else if e.cfg.response.is_none() {
+            } else if !answers(&e) {
                 self.warnings.push(format!(
                     "endpoint '{}': no spec defines this route and it has no override (stale entry: remove it, or add an override to serve it)",
                     e.written

@@ -72,7 +72,7 @@ Each call or cache step counts occurrences per target inside one sequence (a bod
 
 Messages start with `endpoint 'KEY':` (or `node 'N': chain 'C':`) and point at the step, key or value that is wrong, in `kaanal.yaml` or in the endpoints file. Covered: malformed key, unknown method, duplicate route, bad statuses and `error_map` keys, unknown node, missing edge, wrong target kind, misplaced `op`, `repeat` or `with`/`via`/`chain`, unknown `with`/`via` target, empty chain, static route without a gateway, and every limit.
 
-Warnings (not errors): a stale entry (no spec route, no `override`), a `HEAD` entry of a static `GET` entry (the copy of that `GET` is served), and a `via:` target whose `error_map` or `override` is ignored.
+Warnings (not errors): a stale entry (no spec route, no `override` or `stream`), a `HEAD` entry of a static `GET` entry (the copy of that `GET` is served), and a `via:` target whose `error_map` or `override` is ignored.
 
 A stale entry is skipped, so a broken `chain:` in it only warns, but its `error_map` keys and statuses are still checked at load. Routes passed to `compile` must have unique keys (the server rejects duplicates first; a duplicate trips a debug assertion).
 Two limits to know: the default body of every node is built, used or not, so an edge with `calls: 1000` to a cache stores 1 000 cache steps (A2 Task 3 revisits this), and `compile` does not check that two routes differ only in parameter names (`/users/{id}` vs `/users/{uid}`) or use the reserved `/__kaanal` prefix; the server keeps that check (A2 Task 4).

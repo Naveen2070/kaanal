@@ -38,6 +38,8 @@ const feed = new EventSource("http://localhost:8080/prices");
 feed.addEventListener("price", (e) => console.log(JSON.parse(e.data)));
 ```
 
+The route does not have to be in an OpenAPI spec. Like an `override`, a `stream` defines a route on its own, and the system then needs a gateway to answer it.
+
 ## The fields
 
 - **`events`** (required, 1 to 1000): sent in order. Each has `data` (required), and optionally `event` (the name a client listens for) and `id` (what a client sends back as `Last-Event-ID`). A string `data` goes out as written, and a string with several lines becomes several `data:` lines. Anything else (an object, a number, a list) goes out as one line of JSON. `event` and `id` are a single line each.

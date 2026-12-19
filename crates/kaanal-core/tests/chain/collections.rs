@@ -191,3 +191,11 @@ fn a_stream_out_of_range_is_a_positioned_error() {
     assert!(e.msg.contains("repeat: 1 to 10000"), "{}", e.msg);
     assert!(e.line.is_some());
 }
+
+#[test]
+fn a_stream_is_enough_to_define_a_route_no_spec_has() {
+    let src = format!("{BASE}  \"GET /prices\": {{ {EVENTS} }}\n");
+    let (_, eps) = build(&src, &[ROUTES[0]]);
+    let s = eps.unwrap();
+    assert!(s.get("GET /prices").unwrap().stream.is_some());
+}
