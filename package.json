@@ -2,7 +2,7 @@
   "name": "kaanal-workspace",
   "private": true,
   "description": "Shortcuts for the repo root. Studio (ui/) and the docs site (site/) keep their own package.json and lock file.",
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.30.1",
   "scripts": {
     "demo": "cargo run -p kaanal -- demo",
     "studio": "node scripts/studio-dev.mjs",

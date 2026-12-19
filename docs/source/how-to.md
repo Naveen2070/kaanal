@@ -103,6 +103,7 @@ Releases are manual (R1.60, RULES 148).
 
 - Regenerate after any change to `Cargo.lock` or `ui/pnpm-lock.yaml`: `cargo install cargo-about --locked --features cli` once, `cd ui && pnpm install`, then `node scripts/third-party-licenses.mjs`. It takes a few minutes. A licence cargo-about does not accept fails the run: read it, then add it to `about.toml`.
 - `node scripts/third-party-licenses.mjs --check` compares the lock-file hashes in the file's first line with the current ones (no tools needed); the Release workflow runs it first and stops a stale file. CI does not run it, so a Dependabot PR that bumps `Cargo.lock` or `ui/pnpm-lock.yaml` passes and merges; regenerate the file before the next release.
+- A library published without a licence file needs its text in `licenses/npm/<name>.txt`, taken from its own repository.
 - A new font needs its OFL text in `licenses/fonts/` as well as a row in `ui/FONTS.md`.
 - `dprint` skips the file and `licenses/`: the texts must stay verbatim.
 

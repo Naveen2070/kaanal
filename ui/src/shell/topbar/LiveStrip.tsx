@@ -107,7 +107,12 @@ export function LiveStrip({
   const position = dragging ?? sliderFromRps(current);
   const sentAt = useRef(0);
   const trailing = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => void (trailing.current && clearTimeout(trailing.current)), []);
+  useEffect(
+    () => () => {
+      if (trailing.current) clearTimeout(trailing.current);
+    },
+    [],
+  );
   const moveSlider = (v: number) => {
     setDragging(v);
     const wait = 150 - (Date.now() - sentAt.current);

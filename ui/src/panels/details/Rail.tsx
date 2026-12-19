@@ -69,6 +69,7 @@ export function Rail({
         aria-valuemin={RAIL_MIN_W}
         aria-valuemax={RAIL_MAX_W}
         aria-valuenow={width}
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.key === "ArrowLeft") setWidth(width + 24);

@@ -265,7 +265,7 @@ function Flow() {
     return { nodes, edges };
   }, [doc, layout, live, measured, selected, pickedEdges, notes]);
 
-  const onEdgesChange = (changes: EdgeChange[]) => {
+  const onEdgesChange = (changes: Iterable<EdgeChange>) => {
     for (const c of changes) {
       if (c.type !== "select") continue;
       setPickedEdges((s) => {
@@ -277,7 +277,7 @@ function Flow() {
     }
   };
 
-  const onNodesChange = (changes: NodeChange[]) => {
+  const onNodesChange = (changes: Iterable<NodeChange>) => {
     for (const c of changes) {
       // `add` and `replace` carry a whole node, not an id: the canvas makes neither
       if (!("id" in c)) continue;

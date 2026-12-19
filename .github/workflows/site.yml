@@ -31,7 +31,7 @@ jobs:
 
       # Node 26 does not ship corepack; the version is the one in site/package.json (packageManager).
       - name: Install pnpm
-        run: npm install -g pnpm@12.23.0
+        run: npm install -g pnpm@12.30.1
 
       - name: Install
         run: pnpm install --frozen-lockfile
@@ -92,7 +92,7 @@ jobs:
       # vercel build installs and builds with the lockfile's package manager, so pnpm must exist on the runner.
       - name: Install pnpm
         if: steps.secrets.outputs.have == 'true'
-        run: npm install -g pnpm@12.23.0
+        run: npm install -g pnpm@12.30.1
 
       - name: Deploy
         if: steps.secrets.outputs.have == 'true'

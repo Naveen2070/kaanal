@@ -192,6 +192,18 @@ pub fn fetch_with(start: &Url, cap: u64, timeout: Duration) -> Result<Vec<u8>, F
         if u.scheme() == "http" {
             cfg = cfg.proxy(None);
         }
+        // ureq has no crypto provider of its own here (see Cargo.toml): name `ring`. rustls
+        // deprecates it for lacking post-quantum key exchange; this only reads a public spec.
+        #[cfg(feature = "https")]
+        #[allow(deprecated)]
+        {
+            let ring = std::sync::Arc::new(rustls::crypto::ring::default_provider());
+            cfg = cfg.tls_config(
+                ureq::tls::TlsConfig::builder()
+                    .unversioned_rustls_crypto_provider(ring)
+                    .build(),
+            );
+        }
         let agent: ureq::Agent = cfg.build().into();
         let mut res = agent
             .get(u.as_str())

@@ -102,10 +102,9 @@ export function placeNote(
   return order.find(fits) ?? { ...below, top: clamp(below.top, maxTop) };
 }
 
-function spotFor(target: string, side: Side, resizes: number) {
-  // `resizes` is not read: it is an input, so the React Compiler re-runs this (it reads the DOM)
-  // after a resize instead of reusing the last answer
-  void resizes;
+// `_resizes` is not read: it is an input, so the React Compiler re-runs this (it reads the DOM)
+// after a resize instead of reusing the last answer
+function spotFor(target: string, side: Side, _resizes: number) {
   const r = document.querySelector(`[data-tour="${target}"]`)?.getBoundingClientRect() ?? null;
   return placeNote(r, side, { width: window.innerWidth, height: window.innerHeight });
 }
@@ -123,7 +122,7 @@ export function Tour() {
   };
   const [i, setI] = useState(0);
   // what each step began with: a step is done by something new, not by what was already there
-  const start = useRef<Progress>(progress);
+  const [start, setStart] = useState<Progress>(progress);
   // bumped on resize so the note follows its target
   const [resizes, setSize] = useState(0);
   const skip = useRef<HTMLButtonElement>(null);
@@ -131,14 +130,14 @@ export function Tour() {
   const spot = spotFor(step.target, step.side, resizes);
 
   // the real action moves the tour on; after the last step it ends
-  const finished = step.done(progress, start.current);
+  const finished = step.done(progress, start);
   // after a beat, so an edit the draft takes straight back out (a refused wire) does not count
   useEffect(() => {
     if (!finished) return;
     const t = setTimeout(() => {
       if (i === STEPS.length - 1) endTour();
       else {
-        start.current = progress;
+        setStart(progress);
         setI(i + 1);
       }
     }, SETTLE_MS);
@@ -151,7 +150,7 @@ export function Tour() {
 
   // Back and Next: the same move the real action makes, so a step can be skipped or revisited
   const go = (n: number) => {
-    start.current = progress;
+    setStart(progress);
     setI(n);
   };
 

@@ -89,6 +89,7 @@ export function LogTab({ drawer = false }: { drawer?: boolean } = {}) {
   // the first page, again whenever the run or a filter changes; an answer for an older key is dropped
   useEffect(() => {
     if (runId === null) return;
+    // eslint-disable-next-line react/set-state-in-effect -- reset the open rows with the new page
     setToggled({});
     const ctl = new AbortController();
     api

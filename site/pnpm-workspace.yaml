@@ -1,4 +1,6 @@
 # css-what 7 has three advisories (GHSA: deep selectors overflow the stack, raw delimiters re-emitted);
 # svgo reaches it through css-select 6, which has no release on css-what 8 yet.
 overrides:
+  # Starlight 0.43 supports satteri ^0.4 and mdx 8.2 wants ^0.5: hold mdx until Starlight moves.
+  "@astrojs/mdx": 8.1.6
   css-what: 8.1.0

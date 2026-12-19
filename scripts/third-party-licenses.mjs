@@ -61,8 +61,10 @@ for (const [licence, pkgs] of Object.entries(listed)) {
   for (const p of pkgs) {
     const dir = p.paths[0];
     const file = FILES.find((f) => existsSync(join(dir, f)));
-    if (!file) throw new Error(`no licence file in ${dir} (${p.name}); add it by hand`);
-    const text = readFileSync(join(dir, file), "utf8").trim();
+    // a package published without its licence file gets one added by hand: licenses/npm/<name>.txt
+    const path = file ? join(dir, file) : join(root, "licenses", "npm", `${p.name}.txt`);
+    if (!existsSync(path)) throw new Error(`no licence file in ${dir} (${p.name}); add licenses/npm/${p.name}.txt`);
+    const text = readFileSync(path, "utf8").trim();
     if (!byText.has(text)) byText.set(text, { licence, pkgs: [] });
     byText.get(text).pkgs.push(`${p.name} ${p.versions.join(", ")}`);
   }
