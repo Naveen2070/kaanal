@@ -12,7 +12,7 @@ _Kaanal_ (கானல், Tamil for "mirage") is a single binary that pretends 
 
 [![Release](https://img.shields.io/github/v/release/Naveen2070/kaanal)](https://github.com/Naveen2070/kaanal/releases) [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE) [![Rust: 1.100+](https://img.shields.io/badge/Rust-1.100%2B-orange.svg)](https://www.rust-lang.org) [![Docs](https://img.shields.io/badge/Docs-kaanal.naveenr.in-teal.svg)](https://kaanal.naveenr.in/docs/)
 
-> **Status:** v0.1 (first public release; expect changes below 1.0).
+> **Status:** v0.2 (expect changes below 1.0).
 
 [![Watch the Kaanal demo (39 s)](docs/assets/kaanal-demo.jpg)](https://github.com/user-attachments/assets/dab568a0-3c34-488c-bed6-bc1018616bf4)
 
