@@ -22,19 +22,19 @@ This release adds load shapes, server-sent event mocks, OpenAPI import and run c
 - **Chaos on demand.** Latency, error rates, a node or a link down, from the CLI, the HTTP API or Studio. Named scenarios stack, can be saved from Studio (**Save live**), and reset in one call. Pins force an endpoint to answer as loading, empty, error or slow.
 - **Studio.** `kaanal up` prints the link. Live mode runs traffic continuously and shows requests, queues and drops as you change settings; Batch mode gives a seeded, repeatable run; Admin mode puts your real frontend in the numbers and lets you rewrite a route's response. Canvas notes are saved in `kaanal.layout.json`.
 - **Find where it breaks.** A load sweep finds the knee and the first node to saturate, and writes a shareable Markdown report with a fingerprint of the design. `kaanal sim plan` sizes the system for a target load, and `--cheapest` searches for the cheapest design that holds it, with a what-if across AWS, GCP and Azure prices (a relative estimate, not a quote).
-- **Cost.** Per-node prices from a bundled catalogue of about 3,300 instance types, with managed database, cache and storage classes.
+- **Cost.** Per-node prices from a bundled catalogue of about 3,700 instance types, with managed database, cache and storage classes.
 - **Scriptable.** A control API under `/__kaanal/`, `kaanal logs`, `trace`, `status`, `up -d` and `down` for CI, and a JSON output flag on read commands.
 - **Local and private.** Binds to 127.0.0.1, token-protected control API, no real data, one instance per directory.
 
 ## Install
 
-Download the archive for your system from this release (Linux x86_64, macOS arm64, Windows x86_64) and check it against `SHA256SUMS`. The Linux binary, also the one npm installs, needs glibc 2.39 or newer. With Rust 1.100 or newer you can also build from source: `cargo install --path crates/kaanal` after `cd ui && pnpm build`.
+Download the archive for your system from this release (Linux x86_64, macOS arm64, Windows x86_64) and check it against `SHA256SUMS`. The Linux binary, also the one npm installs, needs glibc 2.39 or newer. With Rust 1.100 or newer you can also build from source: `cargo install --path crates/kaanal` after `cd ui && pnpm install && pnpm build`.
 
 Then:
 
 ```bash
 kaanal demo                       # a demo shop with a chaos bar in your browser
-kaanal up -c examples/nginx-server/kaanal.yaml
+kaanal demo --eject shop          # the same shop as files you can edit; then: cd shop && kaanal up
 ```
 
 The README has a short tour; the full documentation is at <https://kaanal.naveenr.in/docs/>.

@@ -124,7 +124,7 @@ nodes:
   app: { type: service, proc: 10ms, instance: aws/m5.large, memory: { per_request: 256MB } }
 ```
 
-`instance: provider/type` fills unset `cpu.cores`, `bandwidth`, and `memory.limit` from ~3,300 built-in cloud types (`aws/` ~1,400, `azure/` ~1,300, `gcp/` ~550; case-insensitive), for example `aws/m5.large`, `azure/standard_d4s_v5`, `gcp/n2-standard-8`. Written fields always win. An unknown name is refused with the provider's type count and a few close names.
+`instance: provider/type` fills unset `cpu.cores`, `bandwidth`, and `memory.limit` from ~3,700 built-in cloud types (`aws/` ~1,400, `azure/` ~1,300, `gcp/` ~550; case-insensitive), for example `aws/m5.large`, `azure/standard_d4s_v5`, `gcp/n2-standard-8`. Written fields always win. An unknown name is refused with the provider's type count and a few close names.
 
 - **Capacity, not speed**: `proc` stays yours. vCPUs count as full cores (upper bound; burstable `t3`/`e2-medium`/`B` types list full vCPU).
 - **Network figures** come from each cloud's own documentation:

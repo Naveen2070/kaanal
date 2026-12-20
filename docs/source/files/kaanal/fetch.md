@@ -27,7 +27,7 @@ No cookies (ureq's `cookies` feature is off) and no `Authorization` (a URL with 
 
 ## The `https` feature
 
-`crates/kaanal/Cargo.toml` has `default = ["https"]` and `https = ["ureq/rustls"]`: rustls with the `ring` provider and the `webpki-roots` certificate bundle (no platform verifier). `ring` compiles C code through `cc`, so a build needs a C compiler (on Windows, the MSVC build tools the Rust MSVC toolchain already needs). ureq 3.4 offers no pure-Rust provider: its other choice is `aws-lc-rs`, which needs more of a C toolchain (RULES R1.16). `--no-default-features` builds without TLS; `https://` is then a usage error. The control agent in `main.rs` is unchanged and only ever speaks plain HTTP to loopback.
+`crates/kaanal/Cargo.toml` has `default = ["https"]` and `https = ["ureq/rustls-no-provider", "ureq/rustls-webpki-roots", "dep:rustls"]`: rustls with the `ring` provider (named in `fetch_with`, because ureq 3.6 would default to `aws-lc-rs`, which needs a C toolchain on Windows) and the `webpki-roots` certificate bundle (no platform verifier). `ring` compiles C code through `cc`, so a build needs a C compiler (on Windows, the MSVC build tools the Rust MSVC toolchain already needs). ureq 3.4 offers no pure-Rust provider: its other choice is `aws-lc-rs`, which needs more of a C toolchain (RULES R1.16). `--no-default-features` builds without TLS; `https://` is then a usage error. The control agent in `main.rs` is unchanged and only ever speaks plain HTTP to loopback.
 
 ## Tests
 

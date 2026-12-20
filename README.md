@@ -56,14 +56,14 @@ curl -i http://localhost:8080/users/42
 ```http
 HTTP/1.1 200 OK
 content-type: application/json
-x-kaanal-trace: nginx.proc=0.6ms,net=0.9ms,app.proc=3.0ms,net=1.1ms,db.read=2.7ms
+x-kaanal-trace: nginx.proc=1.3ms,net=1.2ms,app.proc=5.6ms,net=1.2ms,db.read=4.7ms
 access-control-allow-origin: *
 access-control-expose-headers: x-kaanal-trace
 
-{"city":"Kochi","createdAt":"2025-04-02T23:57:31Z","email":"siddharth.rao81@example.com","firstName":"Siddharth","id":42,"lastName":"Rao","phone":"+91 9385785563","pincode":"682001","state":"Kerala","status":"active"}
+{"city":"Noida","createdAt":"2025-08-16T15:06:58Z","email":"abhay.khan73@example.com","firstName":"Abhay","id":42,"lastName":"Khan","phone":"+91 9857855631","pincode":"201205","state":"Uttar Pradesh","status":"active"}
 ```
 
-`id: 42` is bound from the URL path, the address and person are coherent, `X-Kaanal-Trace` shows the per-hop breakdown, and your client actually waited ~8.3 ms. Now inject a database outage:
+`id: 42` is bound from the URL path, the address and person are coherent, `X-Kaanal-Trace` shows the per-hop breakdown, and your client actually waited ~14 ms. Now inject a database outage:
 
 ```sh
 kaanal chaos set db --error-rate 100% --error 503   # next curl fails at db after gateway + app latency

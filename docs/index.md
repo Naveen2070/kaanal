@@ -13,7 +13,7 @@ This folder has the contributor documentation; the user docs are on the site.
 | [source/architecture.md](source/architecture.md) | How the pieces fit: crates, request flow, threading model, determinism      |
 | [source/how-to.md](source/how-to.md)             | Build, run, test; how to add a node type, a CLI command, a control endpoint |
 | [source/chaos.md](source/chaos.md)               | Failure kinds, `timeout:`, zombie hops, keyed chaos, layers, scenarios      |
-| [source/tests.md](source/tests.md)               | Every test in every crate, explained                                        |
+| [source/tests.md](source/tests.md)               | The tests, explained file by file (not yet complete)                        |
 | [source/files/](source/files/)                   | One page per source file: what it does, what each function does             |
 
 ### `coding-guide/` — start here as a new contributor
