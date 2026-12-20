@@ -1,6 +1,8 @@
 // The loading page: the mirage loader (brand/Loader.tsx) until Studio has something true to show,
 // then `children` (the app). The steps follow real events: 1 until the draft arrives (`ready`), 2
-// while the first run is being started, 3 while it runs. It ends when that run settles, finished or
+// while the first figures are on their way. In live and admin mode that is the live stream's hello;
+// there is no batch run to wait for. In batch mode step 3 shows while the first run runs, and it
+// ends when that run settles, finished or
 // blocked (no `traffic:`, a draft that does not build, a failed run): the app then shows the reason
 // itself. A first run still going after FIRST_RUN_CAP_MS opens the app anyway, so it never loops
 // forever. A draft that cannot be loaded shows the reason inline with a Retry.
@@ -9,6 +11,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Loader, type LoaderStep } from "../../look/brand/Loader";
 import { getMinLoadMs, markVisited } from "../../settings";
 import { useDraft } from "../../data/store/draft";
+import { useLive } from "../../data/store/live";
+import { isLive, useMode } from "../../data/store/mode";
 import { useRun } from "../../data/store/run";
 import { usePrefersReducedMotion } from "./motion";
 import { QUOTES } from "./quotes";
@@ -31,13 +35,16 @@ export function Loading({
   quotes?: string[];
   /** Where the quotes come from; a test passes a fixed one. */
   random?: () => number;
-  /** The loader stays at least this long (a setting, 10 s by default) so it is seen, not flashed. */
+  /** The loader stays at least this long (a setting, 2.5 s by default) so it is seen, not flashed. */
   minMs?: number;
 }) {
   const error = useDraft((s) => s.error);
   const load = useDraft((s) => s.load);
   const status = useRun((s) => s.status);
-  const settled = useRun((s) => s.latest !== null || s.status === "done" || s.status === "blocked");
+  const ran = useRun((s) => s.latest !== null || s.status === "done" || s.status === "blocked");
+  const live = useMode((s) => isLive(s.mode));
+  const streaming = useLive((s) => s.hello !== null);
+  const settled = live ? streaming : ran;
   const [capped, setCapped] = useState(false);
   const [minElapsed, setMinElapsed] = useState(false);
   const still = usePrefersReducedMotion();

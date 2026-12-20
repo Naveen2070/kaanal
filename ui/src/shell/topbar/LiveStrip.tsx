@@ -27,6 +27,8 @@ const STATE_WORDS: Record<LiveStatus, string> = {
 };
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
+/** The server sums the rate from shares of traffic, so 100 can arrive as 99.99999999999999. */
+const tidy = (n: number | undefined) => (n === undefined ? "" : String(Number(n.toPrecision(6))));
 
 const SLIDER_KEYS = new Set([
   "ArrowLeft",
@@ -85,7 +87,7 @@ export function LiveStrip({
       ? String(rpsFromSlider(dragging))
       : rate !== ""
         ? rate
-        : String(now?.rate ?? hello?.rate ?? "");
+        : tidy(now?.rate ?? hello?.rate);
   const overloaded = now?.overloaded ?? hello?.overloaded ?? false;
   const send = async (n: number) => {
     try {

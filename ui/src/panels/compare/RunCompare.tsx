@@ -5,6 +5,7 @@
 import { useEffect, useId, useState } from "react";
 import { api } from "../../data/api/client";
 import type { RunRecord } from "../../data/api/types";
+import { useRun } from "../../data/store/run";
 import { diffRuns, moved, type Row, type Verdict } from "./diff";
 
 const TONE: Record<Verdict, string> = {
@@ -70,12 +71,13 @@ export function RunCompare() {
   const firstId = useId();
   const secondId = useId();
   const [runs, setRuns] = useState<RunRecord[] | null>(null);
-  const [first, setFirst] = useState<string>("");
-  const [second, setSecond] = useState<string>("");
+  const [{ first, second }, setPicks] = useState({ first: "", second: "" });
   const [fetched, setFetched] = useState<Fetched | null>(null);
   const [listError, setListError] = useState<string | null>(null);
 
-  // the runs the server keeps: finished, plain runs (not sweeps or plans), newest first
+  // the runs the server keeps: finished, plain runs (not sweeps or plans), newest first. Read again
+  // when a run finishes while this is open; picks the server still keeps stay as they are
+  const newest = useRun((s) => s.latest?.id);
   useEffect(() => {
     let live = true;
     api
@@ -84,14 +86,18 @@ export function RunCompare() {
         if (!live) return;
         const done = all.filter((r) => (r.kind ?? "run") === "run" && r.state === "done").reverse();
         setRuns(done);
-        setSecond(done[0]?.id ?? "");
-        setFirst(done[1]?.id ?? "");
+        const kept = (id: string) => done.some((r) => r.id === id);
+        setPicks((p) =>
+          kept(p.first) && kept(p.second)
+            ? p
+            : { first: done[1]?.id ?? "", second: done[0]?.id ?? "" },
+        );
       })
       .catch((e: unknown) => live && setListError(e instanceof Error ? e.message : String(e)));
     return () => {
       live = false;
     };
-  }, []);
+  }, [newest]);
 
   // each pick is fetched whole: the list has no summaries
   const key = `${first}|${second}`;
@@ -140,7 +146,7 @@ export function RunCompare() {
         <select
           id={firstId}
           value={first}
-          onChange={(e) => setFirst(e.target.value)}
+          onChange={(e) => setPicks((p) => ({ ...p, first: e.target.value }))}
           className="min-h-6 min-w-0 rounded-md border border-control bg-card px-1"
         >
           {options}
@@ -149,7 +155,7 @@ export function RunCompare() {
         <select
           id={secondId}
           value={second}
-          onChange={(e) => setSecond(e.target.value)}
+          onChange={(e) => setPicks((p) => ({ ...p, second: e.target.value }))}
           className="min-h-6 min-w-0 rounded-md border border-control bg-card px-1"
         >
           {options}

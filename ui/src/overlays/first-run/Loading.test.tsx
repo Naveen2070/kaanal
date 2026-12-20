@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 import { useDraft } from "../../data/store/draft";
+import { useLive } from "../../data/store/live";
+import { useMode } from "../../data/store/mode";
 import { setMinLoadMs } from "../../settings";
 import { useRun } from "../../data/store/run";
 import { DRAFT_STALL_MS, FIRST_RUN_CAP_MS, Loading } from "./Loading";
@@ -13,6 +15,8 @@ beforeEach(() => {
 
   useDraft.setState({ view: null, error: null });
   useRun.setState({ status: "idle", latest: null, dimmed: false, lastError: null });
+  useMode.setState({ mode: "batch" }); // the run steps are batch's; live has its own test
+  useLive.setState({ hello: null });
 });
 afterEach(() => {
   cleanup();
@@ -215,4 +219,13 @@ test("first_run_failure_ends_the_loader_and_the_app_shows_the_reason_to_retry", 
   await wait(900);
   expect(screen.getByText("the app")).toBeTruthy();
   expect(useRun.getState().lastError).toBe("The run failed."); // the top bar prints it beside Run
+});
+
+test("in_live_mode_it_opens_on_the_live_stream_not_on_a_batch_run", async () => {
+  useMode.setState({ mode: "live" });
+  render(<Loading ready>{app}</Loading>);
+  expect(step()).toBe("Kaanal Studio is loading. Step 2 of 3 · Reading your draft");
+  act(() => useLive.setState({ hello: {} as never }));
+  await wait(900);
+  expect(screen.getByText("the app")).toBeTruthy();
 });

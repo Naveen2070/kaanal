@@ -1,9 +1,10 @@
 // The run picker: two finished runs side by side, with the guards for too few runs, one run picked
 // twice and a server error.
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vite-plus/test";
+import { useRun } from "../../data/store/run";
 import { expectNoViolations } from "../../test/axe";
 import { mockFetch } from "../../test/fetch";
 import { runRecord, runSummary } from "../../test/run";
@@ -12,6 +13,7 @@ import { RunCompare } from "./RunCompare";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  useRun.setState({ latest: null });
 });
 
 const slower = runSummary({
@@ -55,4 +57,17 @@ test("a_server_error_is_shown", async () => {
   mockFetch([{ status: 500, json: { error: "boom" } }]);
   render(<RunCompare />);
   await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+});
+
+test("a_run_that_finishes_while_it_is_open_is_picked_up", async () => {
+  mockFetch([
+    { json: { runs: [runRecord("r1")] } },
+    { json: { runs: [runRecord("r1"), runRecord("r2")] } },
+    { json: runRecord("r1") },
+    { json: runRecord("r2", { summary: slower }) },
+  ]);
+  render(<RunCompare />);
+  await screen.findByText(/Two finished runs are needed/);
+  act(() => useRun.setState({ latest: runRecord("r2") }));
+  await waitFor(() => expect(screen.getAllByText(/p99/).length).toBeGreaterThan(0));
 });

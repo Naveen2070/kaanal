@@ -162,3 +162,9 @@ test("the_reset_button_asks_for_a_fresh_run", async () => {
   fireEvent.click(screen.getByRole("button", { name: /Reset/ }));
   await vi.waitFor(() => expect(reset).toHaveBeenCalledTimes(1));
 });
+
+test("a_rate_summed_from_shares_is_shown_without_float_noise", () => {
+  useLive.setState({ hello: hello({ rate: 99.99999999999999 }) });
+  render(<LiveStrip />);
+  expect((screen.getByRole("textbox", { name: /Offered/ }) as HTMLInputElement).value).toBe("100");
+});
