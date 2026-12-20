@@ -128,7 +128,8 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, ext: tar.gz }
+          # pinned: the runner's glibc is the oldest one the binary is promised to start on (2.39)
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, ext: tar.gz }
           - { os: macos-latest, target: aarch64-apple-darwin, ext: tar.gz }
           - { os: windows-latest, target: x86_64-pc-windows-msvc, ext: zip }
     env:

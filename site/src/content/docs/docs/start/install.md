@@ -7,6 +7,9 @@ sidebar:
 
 Kaanal is one binary. Pick the way that suits you; each gives you the same `kaanal` command.
 
+The prebuilt Linux binary (release archive and npm) needs glibc 2.39 or newer, for example Ubuntu 24.04,
+Debian 13 or Fedora 40. On an older distribution, install from crates.io, which builds it for your system.
+
 ## Install
 
 - **A release archive.** Download the one for your system (Linux x86_64, macOS arm64, Windows x86_64) from the

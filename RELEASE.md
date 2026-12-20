@@ -28,7 +28,7 @@ This release adds load shapes, server-sent event mocks, OpenAPI import and run c
 
 ## Install
 
-Download the archive for your system from this release (Linux x86_64, macOS arm64, Windows x86_64) and check it against `SHA256SUMS`. With Rust 1.100 or newer you can also build from source: `cargo install --path crates/kaanal` after `cd ui && pnpm build`.
+Download the archive for your system from this release (Linux x86_64, macOS arm64, Windows x86_64) and check it against `SHA256SUMS`. The Linux binary, also the one npm installs, needs glibc 2.39 or newer. With Rust 1.100 or newer you can also build from source: `cargo install --path crates/kaanal` after `cd ui && pnpm build`.
 
 Then:
 

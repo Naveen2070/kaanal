@@ -27,7 +27,7 @@ _Want to learn how a system really works? Break it, safely, on your laptop. Kaan
 
 ## Install
 
-Prebuilt for Linux (`x86_64`), macOS (`arm64`) and Windows (`x86_64`). Pick one:
+Prebuilt for Linux (`x86_64`, glibc 2.39 or newer), macOS (`arm64`) and Windows (`x86_64`). Pick one:
 
 ```sh
 npx kaanal demo            # npm: run without installing
