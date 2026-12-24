@@ -4,3 +4,5 @@ overrides:
   # Starlight 0.43 supports satteri ^0.4 and mdx 8.2 wants ^0.5: hold mdx until Starlight moves.
   "@astrojs/mdx": 8.1.6
   css-what: 8.1.0
+  # domutils 3 has quadratic-time advisories; only 4.1 and later are fixed.
+  domutils: 4.1.2
