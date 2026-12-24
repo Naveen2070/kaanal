@@ -1,4 +1,4 @@
-<!-- Cargo.lock=e413b3e39cbe19c87067dab1c919273c0b36689ea3de7e2d0a6902af29a01a24 ui/pnpm-lock.yaml=3ce74e74d59472e0442d1f2773f3dc1e0c412a6fae97e924e51b946f0f7a6f23 -->
+<!-- Cargo.lock=7ccc1d1deb388dd36e54836ac3774a2b95480c2a9e743d6f2957156af8404f00 ui/pnpm-lock.yaml=3ce74e74d59472e0442d1f2773f3dc1e0c412a6fae97e924e51b946f0f7a6f23 -->
 # Third-party licenses
 
 Kaanal itself is licensed under the Apache License 2.0 (`LICENSE`). A release contains the third-party
@@ -510,7 +510,11 @@ Used by:
 - windows-link 0.101.0 (https://github.com/microsoft/windows-rs)
 - windows-link 0.2.1 (https://github.com/microsoft/windows-rs)
 - windows-sys 0.101.0 (https://github.com/microsoft/windows-rs)
+- windows-sys 0.52.0 (https://github.com/microsoft/windows-rs)
 - windows-sys 0.61.2 (https://github.com/microsoft/windows-rs)
+- windows-targets 0.52.6 (https://github.com/microsoft/windows-rs)
+- windows_x86_64_gnu 0.52.6 (https://github.com/microsoft/windows-rs)
+- windows_x86_64_msvc 0.52.6 (https://github.com/microsoft/windows-rs)
 
 ```text
                                  Apache License
@@ -4577,7 +4581,7 @@ Used by:
 - proc-macro2 1.0.107 (https://github.com/dtolnay/proc-macro2)
 - quote 1.0.47 (https://github.com/dtolnay/quote)
 - rand 0.10.5 (https://github.com/rust-random/rand)
-- rand_chacha 0.10.0 (https://github.com/rust-random/rand)
+- rand_chacha 0.10.1 (https://github.com/rust-random/rngs)
 - ref-cast-impl 1.0.27 (https://github.com/dtolnay/ref-cast)
 - ref-cast 1.0.27 (https://github.com/dtolnay/ref-cast)
 - ryu 1.0.23 (https://github.com/dtolnay/ryu)
@@ -6191,8 +6195,8 @@ DEALINGS IN THE SOFTWARE.
 ### MIT License
 
 Used by:
-- jsonschema 0.66.1 (https://github.com/Stranger6667/jsonschema)
-- referencing 0.66.1 (https://github.com/Stranger6667/jsonschema)
+- jsonschema 0.67.0 (https://github.com/Stranger6667/jsonschema)
+- referencing 0.67.0 (https://github.com/Stranger6667/jsonschema)
 
 ```text
 MIT License
@@ -6340,9 +6344,9 @@ SOFTWARE.
 ### MIT License
 
 Used by:
-- jsonschema-graph 0.66.1 (https://github.com/Stranger6667/jsonschema)
-- jsonschema-regex 0.66.1 (https://github.com/Stranger6667/jsonschema)
-- jsonschema-value 0.66.1 (https://github.com/Stranger6667/jsonschema)
+- jsonschema-graph 0.67.0 (https://github.com/Stranger6667/jsonschema)
+- jsonschema-regex 0.67.0 (https://github.com/Stranger6667/jsonschema)
+- jsonschema-value 0.67.0 (https://github.com/Stranger6667/jsonschema)
 - libm 0.2.16 (https://github.com/rust-lang/compiler-builtins)
 - uuid-simd 0.8.0 (https://github.com/Nugine/simd)
 - vsimd 0.8.0 (https://github.com/Nugine/simd)
@@ -6374,7 +6378,7 @@ USE OR OTHER DEALINGS IN THE SOFTWARE.
 Used by:
 - tokio-stream 0.1.19 (https://github.com/tokio-rs/tokio)
 - tokio-util 0.7.20 (https://github.com/tokio-rs/tokio)
-- tokio 1.54.2 (https://github.com/tokio-rs/tokio)
+- tokio 1.55.0 (https://github.com/tokio-rs/tokio)
 
 ```text
 MIT License
