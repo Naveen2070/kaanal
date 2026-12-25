@@ -13,6 +13,7 @@ import { anyChain, retryingCalls, routeKeys, stepsSummary } from "./describe";
 import { addStepOps, chainOf, readChain } from "./model";
 import { Announce } from "./keys";
 import { StepList, type Pickable } from "./StepRow";
+import { StreamFields } from "./StreamFields";
 
 export function StepsGroup({
   doc,
@@ -56,6 +57,7 @@ export function StepsGroup({
       </label>
       <Announce.Provider value={setSaid}>
         <Route doc={doc} routeKey={key} pick={{ callable, caches }} />
+        <StreamFields key={key} doc={doc} routeKey={key} />
       </Announce.Provider>
       <output className="sr-only">{said}</output>
     </Group>

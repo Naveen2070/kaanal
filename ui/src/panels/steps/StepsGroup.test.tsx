@@ -449,3 +449,42 @@ test("owned_routes_are_listed_even_when_the_file_has_no_entry_for_them", () => {
   expect(screen.getByRole("combobox", { name: "Route" })).toBeTruthy();
   expect(screen.getByText(/the default chain runs/i)).toBeTruthy();
 });
+
+test("a_get_route_can_be_made_to_stream_and_others_cannot", async () => {
+  await loaded();
+  show(doc({ "GET /prices": {}, "POST /prices": {} }));
+  const sent = mockFetch([{ json: view() }]);
+  fireEvent.click(screen.getByRole("button", { name: "Stream events" }));
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toEqual({
+    patch: [
+      {
+        op: "insert",
+        path: ["endpoints", "GET /prices", "stream"],
+        value: { events: [{ data: { message: "hello" } }] },
+      },
+    ],
+  });
+  fireEvent.change(screen.getByRole("combobox", { name: "Route" }), {
+    target: { value: "POST /prices" },
+  });
+  expect(screen.queryByRole("button", { name: "Stream events" })).toBeNull();
+});
+
+test("a_bad_gap_is_said_and_not_written_and_a_good_one_is_one_patch", async () => {
+  await loaded();
+  show(doc({ "GET /prices": { stream: { events: [{ data: "tick" }] } } }));
+  const sent = mockFetch([{ json: view() }]);
+  const gap = screen.getByRole("textbox", { name: /Gap between events/ });
+  fireEvent.change(gap, { target: { value: "soon" } });
+  fireEvent.blur(gap);
+  expect(screen.getByRole("alert").textContent).toContain("500ms");
+  fireEvent.change(gap, { target: { value: "250ms" } });
+  fireEvent.blur(gap);
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0]?.body).toEqual({
+    patch: [
+      { op: "insert", path: ["endpoints", "GET /prices", "stream", "interval"], value: "250ms" },
+    ],
+  });
+});
