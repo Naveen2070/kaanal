@@ -1,24 +1,28 @@
-//! Keeps a spawned daemon from inheriting the caller's stdio pipes on Windows (RULES R1.46).
+//! Keeps a spawned daemon from inheriting the caller's pipes (RULES R1.46).
 //!
-//! Rust's `Command` always spawns with `bInheritHandles = TRUE`, so a daemon started by
-//! `kaanal up -d` would hold the pipe behind `$(kaanal up -d)` or a CI step open for ever. The
-//! fix is one Win32 call, `SetHandleInformation`, which needs `unsafe`; the workspace forbids
-//! `unsafe` everywhere else, so it lives alone in this crate. On other platforms the function
-//! just runs the closure.
+//! A daemon started by `kaanal up -d` must not hold the pipe behind `$(kaanal up -d)` or a CI step
+//! open for ever. On Windows, Rust's `Command` always spawns with `bInheritHandles = TRUE`, so the
+//! std handles are made non-inheritable with `SetHandleInformation`. On Unix, `Command` replaces
+//! only stdin, stdout and stderr: every other descriptor the caller passed (or that leaked into
+//! this process) would go on to the daemon, so those are marked close-on-exec. Both calls need
+//! `unsafe`; the workspace forbids `unsafe` everywhere else, so they live alone in this crate.
 //!
-//! Only the three std handles are made non-inheritable; a `PROC_THREAD_ATTRIBUTE_HANDLE_LIST`
-//! would cover every handle, but needs far more `unsafe` (out of scope under R1.46).
+//! On Windows only the three std handles are made non-inheritable; a
+//! `PROC_THREAD_ATTRIBUTE_HANDLE_LIST` would cover every handle, but needs far more `unsafe` (out
+//! of scope under R1.46).
 //!
 //! The lint table in this crate's `Cargo.toml` is a copy of the workspace one with only
-//! `unsafe_code` different (`deny`, lifted by one `expect` on the Windows module): keep it in sync
+//! `unsafe_code` different (`deny`, lifted by one `expect` per platform module): keep it in sync
 //! with `[workspace.lints]`.
 
 #![warn(missing_docs)]
 
-/// Runs `f` with this process's stdin, stdout and stderr handles marked non-inheritable, then
-/// restores their flags (also if `f` panics). Handles that are missing, invalid or not
-/// inheritable are left alone; any failure is ignored (best effort). A child spawned inside `f`
-/// still gets its own stdio through explicit `Stdio` values, which std duplicates for it.
+/// Runs `f` so that a child spawned inside it does not inherit this process's pipes, then restores
+/// the flags it changed (also if `f` panics). On Windows the stdin, stdout and stderr handles are
+/// marked non-inheritable; on Unix every descriptor above stderr is marked close-on-exec. Handles
+/// that are missing, invalid or already kept from children are left alone; any failure is ignored
+/// (best effort). A child spawned inside `f` still gets its own stdio through explicit `Stdio`
+/// values, which std duplicates for it.
 ///
 /// Not safe to call from two threads at once (the flags are process-wide and the second call
 /// would restore the first one's cleared state); the only caller is single-threaded.
@@ -76,7 +80,55 @@ mod imp {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(unix)]
+#[expect(
+    unsafe_code,
+    reason = "R1.46: the fcntl calls on inherited descriptors"
+)]
+mod imp {
+    use std::os::fd::RawFd;
+
+    /// Descriptors we marked close-on-exec; unmarked again on drop.
+    struct Restore(Vec<RawFd>);
+
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            for &fd in &self.0 {
+                // SAFETY: fcntl takes any integer; a closed one answers EBADF. Only the
+                // close-on-exec flag, the sole descriptor flag, is changed.
+                unsafe {
+                    libc::fcntl(fd, libc::F_SETFD, 0);
+                }
+            }
+        }
+    }
+
+    pub fn without_inheritable_stdio<T>(f: impl FnOnce() -> T) -> T {
+        // `/dev/fd` lists this process's open descriptors on Linux and macOS. The list is
+        // collected first: it includes the one used to read it, closed by the time we go on.
+        let open: Vec<RawFd> = std::fs::read_dir("/dev/fd")
+            .into_iter()
+            .flatten()
+            .filter_map(|e| e.ok()?.file_name().to_str()?.parse().ok())
+            .collect();
+        let mut marked = Vec::new();
+        for fd in open.into_iter().filter(|&fd| fd > libc::STDERR_FILENO) {
+            // SAFETY: as above; F_GETFD only reads.
+            let flags = unsafe { libc::fcntl(fd, libc::F_GETFD) };
+            if flags < 0 || flags & libc::FD_CLOEXEC != 0 {
+                continue;
+            }
+            // SAFETY: as above; only the close-on-exec flag is set.
+            if unsafe { libc::fcntl(fd, libc::F_SETFD, flags | libc::FD_CLOEXEC) } == 0 {
+                marked.push(fd);
+            }
+        }
+        let _restore = Restore(marked);
+        f()
+    }
+}
+
+#[cfg(not(any(unix, windows)))]
 mod imp {
     pub fn without_inheritable_stdio<T>(f: impl FnOnce() -> T) -> T {
         f()

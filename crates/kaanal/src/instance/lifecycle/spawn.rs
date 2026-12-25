@@ -72,7 +72,9 @@ pub fn spawn_detached(exe: &Path, args: &[OsString], log: File, cwd: &Path) -> R
             }
         })
     };
+    // `Stdio` replaces only the three std descriptors: any other the caller passed would stay
+    // open in the daemon for as long as it runs.
     #[cfg(not(windows))]
-    let spawned = cmd.spawn();
+    let spawned = kaanal_winhandle::without_inheritable_stdio(|| cmd.spawn());
     spawned.map_err(|e| err(format!("could not start {}: {e}", exe.display())))
 }

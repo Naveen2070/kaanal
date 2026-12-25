@@ -342,3 +342,26 @@ fn wait_zero_is_usage_64() {
     assert_eq!(out.status.code(), Some(64), "{}", stderr(&out));
     assert!(!dir.join(".kaanal").exists());
 }
+
+/// The daemon must hold none of the caller's descriptors, not only its stdio: here the caller's
+/// stdout pipe is also passed as descriptor 3, and EOF must still come.
+#[cfg(unix)]
+#[test]
+fn up_d_keeps_no_descriptor_of_the_caller() {
+    let dir = project("upd-extra-fd", "");
+    let _d = Daemon(dir.clone());
+    let kaanal = up_d_cmd(&dir, Path::new("kaanal.yaml"));
+    let mut sh = Command::new("sh");
+    sh.args(["-c", "exec \"$0\" \"$@\" 3>&1 >/dev/null"])
+        .arg(kaanal.get_program())
+        .args(kaanal.get_args())
+        .current_dir(&dir);
+    for (key, value) in kaanal.get_envs() {
+        match value {
+            Some(v) => sh.env(key, v),
+            None => sh.env_remove(key),
+        };
+    }
+    let out = piped(sh);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+}

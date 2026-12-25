@@ -13,6 +13,7 @@ categories.workspace = true
 description = "Kaanal: a mirage of your backend. Mock APIs, chaos, and what-if simulation in one binary."
 
 [dependencies]
+kaanal-winhandle.workspace = true
 kaanal-core.workspace = true
 kaanal-server.workspace = true
 tokio.workspace = true
@@ -39,9 +40,6 @@ default = ["https"]
 # TLS for `kaanal init https://...`: ureq's rustls with the ring provider and the webpki roots.
 # Without it, an https URL is a usage error.
 https = ["ureq/rustls-no-provider", "ureq/rustls-webpki-roots", "dep:rustls"]
-
-[target.'cfg(windows)'.dependencies]
-kaanal-winhandle.workspace = true
 
 [lints]
 workspace = true

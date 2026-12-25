@@ -29,7 +29,7 @@ flowchart TB
     sim["kaanal-sim<br/>Virtual-clock simulator, sweeps & sizing plans"]
     data["kaanal-data<br/>OpenAPI 3.0 parsing & synthetic JSON"]
     core["kaanal-core<br/>Config, topology DAG, plans & replay engine"]
-    win["kaanal-winhandle<br/>Windows stdio inheritance helper"]
+    win["kaanal-winhandle<br/>Handle inheritance helper"]
 
     cli --> server
     cli --> sim
@@ -51,7 +51,7 @@ flowchart TB
 | **`kaanal-sim`**       | Discrete-event virtual-clock runner (`run`), traffic `summary`, load `sweep`, and capacity/cost `plan` search.                                                                              | `tokio`, IO, independent latency/capacity models, `unsafe`.        | Every service time and queue decision comes from `kaanal-core` (R2.5).                          |
 | **`kaanal-server`**    | Axum router, security `guard`, `mock` handler, `control` API, `actor` live engine, `live` traffic ticks, `draft` hot-apply, RS256 `auth`, SSE `log`, `shutdown`, embedded Studio/status UI. | CLI argv parsing, direct `.kaanal/` lock management, `unsafe`.     | Only crate that serves HTTP (R2.4).                                                             |
 | **`kaanal`**           | `clap` CLI, `.kaanal/lock` & `.kaanal/run.json` lifecycle, signing key IO (`keys.rs`), thin `ureq` control client (`remote.rs`).                                                            | Re-implementing mock or simulation logic, `unsafe`.                | Thin client over `/__kaanal/*` (R2.6).                                                          |
-| **`kaanal-winhandle`** | `without_inheritable_stdio` via Win32 `SetHandleInformation` so `kaanal up -d` does not leak caller pipes on Windows.                                                                       | Anything outside the single scoped `unsafe` handle call.           | Isolates the workspace's sole `unsafe` block (R1.46).                                           |
+| **`kaanal-winhandle`** | `without_inheritable_stdio` (Win32 `SetHandleInformation`, unix `fcntl`) so `kaanal up -d` does not leak caller pipes.                                                                      | Anything outside the scoped `unsafe` handle calls.                 | Isolates the workspace's only `unsafe` code (R1.46).                                            |
 
 Outside the Rust crates:
 
@@ -275,7 +275,7 @@ flowchart TD
 ```
 
 - **Crash-Safe Locking (Rule R6.7)**: Because `.kaanal/lock` uses an OS kernel lock (`std::fs::File::try_lock`), a `SIGKILL` or crash never leaves a stale lock. Commands that read `.kaanal/run.json` probe the lock first; if unlocked, `run.json` is treated as stale, removed, and the CLI exits with code `2`.
-- **Detached Spawns (`up -d`)**: Serialized via `.kaanal/start.lock`, logged to `.kaanal/kaanal.log`, and wrapped with `kaanal_winhandle::without_inheritable_stdio` on Windows so caller pipes close cleanly.
+- **Detached Spawns (`up -d`)**: Serialized via `.kaanal/start.lock`, logged to `.kaanal/kaanal.log`, and wrapped with `kaanal_winhandle::without_inheritable_stdio` so caller pipes close cleanly.
 
 ---
 

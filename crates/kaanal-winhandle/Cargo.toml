@@ -9,7 +9,10 @@ homepage.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "Kaanal: the one unsafe call (SetHandleInformation) that keeps `up -d` daemons off the caller's pipes"
+description = "Kaanal: the unsafe handle calls that keep `up -d` daemons off the caller's pipes"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101.0", default-features = false, features = ["Win32_Foundation", "Win32_System_Console"] }

@@ -13,7 +13,7 @@ flowchart TB
     sim["kaanal-sim<br/>Virtual-clock simulator, sweeps & sizing plans"]
     data["kaanal-data<br/>OpenAPI 3.0 parsing & synthetic JSON"]
     core["kaanal-core<br/>Config, topology DAG, plans & replay engine"]
-    win["kaanal-winhandle<br/>Windows stdio inheritance helper"]
+    win["kaanal-winhandle<br/>Handle inheritance helper"]
 
     cli --> server
     cli --> sim
@@ -33,7 +33,7 @@ flowchart TB
 | `kaanal-sim`       | Discrete-event virtual-clock simulator, traffic summaries, load sweeps, and cloud sizing/pricing plans.                          | Depends only on `kaanal-core`; shares its exact cost and replay model.                  |
 | `kaanal-server`    | Axum router, security `guard`, mock handler, control API, live replay actor, SSE bus, RS256 auth, and embedded Studio/status UI. | Only crate that serves HTTP.                                                            |
 | `kaanal`           | `clap` CLI, `.kaanal/lock` & `.kaanal/run.json` lifecycle, signing key IO, and thin `ureq` control client.                       | Thin client over `/__kaanal/*`; no duplicated business logic.                           |
-| `kaanal-winhandle` | Marks std handles non-inheritable around detached `kaanal up -d` spawns on Windows.                                              | Isolates the workspace's sole `unsafe` call (`unsafe_code = "forbid"` everywhere else). |
+| `kaanal-winhandle` | Keeps the caller's pipes from the detached `kaanal up -d` daemon (Windows std handles, unix descriptors).                        | Isolates the workspace's only `unsafe` code (`unsafe_code = "forbid"` everywhere else). |
 
 ## Core Invariants
 
