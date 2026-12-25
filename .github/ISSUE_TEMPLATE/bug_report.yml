@@ -21,7 +21,7 @@ body:
     attributes:
       label: Kaanal version
       description: The output of kaanal --version
-      placeholder: kaanal 0.2.0
+      placeholder: kaanal 0.2.1
     validations:
       required: true
   - type: dropdown

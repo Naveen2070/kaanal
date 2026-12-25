@@ -1,19 +1,16 @@
-Tag: v0.2.0
+Tag: v0.2.1
 
-# Kaanal v0.2.0
+# Kaanal v0.2.1
 
 Kaanal (கானல், "mirage") is a single binary that pretends to be your backend. Give it an OpenAPI 3.0 file and a small YAML topology, and it serves realistic mock data with the timing and failures of the system behind it. Studio, its graphical editor, lets you build that system, break it, run load against it and see where it gives way.
 
-This release adds load shapes, server-sent event mocks, OpenAPI import and run comparison in Studio. Versions below 1.0 may change between releases.
+This release fixes a hang in `kaanal up -d` and adds a server-sent events editor to Studio. Versions below 1.0 may change between releases.
 
-## What's new since 0.1.1
+## What's new since 0.2.0
 
-- **Load shapes.** A traffic profile takes `shape:` (`ramp`, `spike` or `bursty`), so load rises, jumps or arrives in bursts instead of staying flat. Studio's traffic builder has a shape picker, and reports expect the rate a shape actually offers.
-- **Shapes in sweeps and plans.** `--keep-shape` on `kaanal sim sweep` and `kaanal sim plan` (also in the control API and Studio) keeps a profile's shape and window instead of replacing it with a steady stream. Off by default, so existing runs and reports are unchanged.
-- **Server-sent events.** A GET endpoint takes `stream:` with a list of events, an interval and `repeat`, and answers as `text/event-stream`.
-- **OpenAPI import in Studio.** `kaanal init` with no spec starts an empty Studio, where **Import OpenAPI file** builds a starter draft from a spec.
-- **Run compare.** Pick any two saved runs in Studio and see what changed.
-- **Friendlier start-up.** Clearer errors when `kaanal up` cannot start, and a releases page on the docs site.
+- **`kaanal up -d` no longer hangs scripts.** On macOS and Linux the background daemon could keep a pipe that belonged to the script or CI step that started it, so that step waited until the daemon stopped.
+- **Server-sent events in Studio.** Turn streaming on for a `GET` route under **Steps**, set the gap between events and how many times the list is sent, and edit each event. Before, `stream:` had to be written in YAML.
+- **Dependency updates.** Newer `tokio`, `jsonschema` and `rand_chacha`.
 
 ## Highlights
 
