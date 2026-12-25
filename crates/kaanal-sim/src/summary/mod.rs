@@ -281,7 +281,7 @@ impl Acc {
         reason = "visit counts are far below 2^52"
     )]
     fn cpu_capacity(self, cores: f64) -> Option<f64> {
-        (self.v > 0 && self.own > 0.0).then(|| cores * self.v as f64 / self.own)
+        (self.v > 0 && self.own > 0.0).then_some(cores * self.v as f64 / self.own)
     }
 
     /// Visits per second `slots` slots can take at this mean busy time per visit; `None`
@@ -291,7 +291,7 @@ impl Acc {
         reason = "visit counts are far below 2^52"
     )]
     fn capacity(self, slots: f64) -> Option<f64> {
-        (self.v > 0 && self.busy > 0.0).then(|| slots * self.v as f64 / self.busy)
+        (self.v > 0 && self.busy > 0.0).then_some(slots * self.v as f64 / self.busy)
     }
 
     #[expect(

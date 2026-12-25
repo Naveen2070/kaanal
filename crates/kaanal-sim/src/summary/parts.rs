@@ -59,7 +59,7 @@ pub(super) fn link_summaries(
                 offered_load: load,
                 utilization: util,
                 saturated: load >= 1.0 || util >= SATURATED,
-                saturates_at_req_s: (load > 0.0 && mix_rate > 0.0).then(|| mix_rate / load),
+                saturates_at_req_s: (load > 0.0 && mix_rate > 0.0).then_some(mix_rate / load),
                 series: series[k]
                     .take()
                     .expect("an edge with a bandwidth has a series"),
@@ -100,7 +100,7 @@ pub(super) fn pipe_summaries(
                 offered_load: load,
                 utilization: util,
                 saturated: load >= 1.0 || util >= SATURATED,
-                saturates_at_req_s: (load > 0.0 && mix_rate > 0.0).then(|| mix_rate / load),
+                saturates_at_req_s: (load > 0.0 && mix_rate > 0.0).then_some(mix_rate / load),
             });
         }
     }
