@@ -1,4 +1,4 @@
-<!-- Cargo.lock=f4efe572c91d05f1540a81518bad3b46a35ce38d92b9e8c1049d8a3b8dbbc990 ui/pnpm-lock.yaml=3ce74e74d59472e0442d1f2773f3dc1e0c412a6fae97e924e51b946f0f7a6f23 -->
+<!-- Cargo.lock=1e0c801a31bcc422d777c3b8d8a3170663b5dc5893d6b642102bf50f198af155 ui/pnpm-lock.yaml=3ce74e74d59472e0442d1f2773f3dc1e0c412a6fae97e924e51b946f0f7a6f23 -->
 # Third-party licenses
 
 Kaanal itself is licensed under the Apache License 2.0 (`LICENSE`). A release contains the third-party
@@ -4564,12 +4564,12 @@ limitations under the License.
 ### Apache License 2.0
 
 Used by:
-- kaanal 0.2.0 (https://github.com/Naveen2070/kaanal)
-- kaanal-core 0.2.0 (https://github.com/Naveen2070/kaanal)
-- kaanal-data 0.2.0 (https://github.com/Naveen2070/kaanal)
-- kaanal-server 0.2.0 (https://github.com/Naveen2070/kaanal)
-- kaanal-sim 0.2.0 (https://github.com/Naveen2070/kaanal)
-- kaanal-winhandle 0.2.0 (https://github.com/Naveen2070/kaanal)
+- kaanal 0.2.1 (https://github.com/Naveen2070/kaanal)
+- kaanal-core 0.2.1 (https://github.com/Naveen2070/kaanal)
+- kaanal-data 0.2.1 (https://github.com/Naveen2070/kaanal)
+- kaanal-server 0.2.1 (https://github.com/Naveen2070/kaanal)
+- kaanal-sim 0.2.1 (https://github.com/Naveen2070/kaanal)
+- kaanal-winhandle 0.2.1 (https://github.com/Naveen2070/kaanal)
 - allocator-api2 0.2.22 (https://github.com/zakarumych/allocator-api2)
 - arraydeque 0.5.1 (https://github.com/andylokandy/arraydeque)
 - dirs-sys 0.5.0 (https://github.com/dirs-dev/dirs-sys-rs)

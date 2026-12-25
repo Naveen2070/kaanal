@@ -34,7 +34,7 @@ kaanal --version
 ```
 
 ```text
-kaanal 0.2.0
+kaanal 0.2.1
 ```
 
 ## Run it
