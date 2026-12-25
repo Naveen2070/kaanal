@@ -40,6 +40,10 @@ feed.addEventListener("price", (e) => console.log(JSON.parse(e.data)));
 
 The route does not have to be in an OpenAPI spec. Like an `override`, a `stream` defines a route on its own, and the system then needs a gateway to answer it.
 
+## In Studio
+
+Select the component that owns the route, open **Steps** on its **Settings** tab and pick the route. Under **Server-sent events**, **Stream events** starts a stream with one sample event, and the boxes below set the gap, the number of times the list is sent and each event. Data that begins with `{` or `[` and is valid JSON is written as an object or a list; anything else is written as text. **Save** writes `kaanal.yaml`. The section shows on `GET` routes only, and not on one that sets `override`, `collection` or `total`.
+
 ## The fields
 
 - **`events`** (required, 1 to 1000): sent in order. Each has `data` (required), and optionally `event` (the name a client listens for) and `id` (what a client sends back as `Last-Event-ID`). A string `data` goes out as written, and a string with several lines becomes several `data:` lines. Anything else (an object, a number, a list) goes out as one line of JSON. `event` and `id` are a single line each.
