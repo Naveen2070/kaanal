@@ -326,7 +326,10 @@ fn router(st: Arc<state::AppState>) -> Router {
                 .put(control::put_scenario)
                 .delete(control::delete_scenario),
         )
-        .route("/__kaanal/scenarios/{name}/activate", post(control::activate))
+        .route(
+            "/__kaanal/scenarios/{name}/activate",
+            post(control::activate),
+        )
         .route(
             "/__kaanal/scenarios/{name}/deactivate",
             post(control::deactivate),
@@ -347,18 +350,15 @@ fn router(st: Arc<state::AppState>) -> Router {
         .route("/__kaanal/instances", get(control::get_instances))
         .route("/__kaanal/storage-prices", get(control::get_storage_prices))
         .route("/__kaanal/prices", get(control::get_price_regions))
-        .route("/__kaanal/prices/{provider}/{region}", get(control::get_prices))
-        .route("/__kaanal/payload/stage-file", post(control::stage_file))
         .route(
-            "/__kaanal/payload/preview",
-            get(control::payload_preview),
+            "/__kaanal/prices/{provider}/{region}",
+            get(control::get_prices),
         )
+        .route("/__kaanal/payload/stage-file", post(control::stage_file))
+        .route("/__kaanal/payload/preview", get(control::payload_preview))
         .route("/__kaanal/logs", get(log_api::logs))
         .route("/__kaanal/trace/{id}", get(log_api::trace))
-        .route(
-            "/__kaanal/demo",
-            get(control::get_demo),
-        )
+        .route("/__kaanal/demo", get(control::get_demo))
         .route(
             "/__kaanal/draft",
             get(control::get_draft)
