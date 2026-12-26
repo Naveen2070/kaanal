@@ -156,7 +156,7 @@ jobs:
       # rustup ships on every runner, so no third-party action is needed. There is no build cache on
       # purpose: nothing restored from a cache may end up in a release binary.
       - name: Install Rust toolchain
-        run: rustup toolchain install stable --profile minimal --target "$TARGET" && rustup default stable
+        run: rustup toolchain install && rustup target add "$TARGET"
         shell: bash
 
       # Cargo.toml has no [profile.release], so this is the default release build: not stripped, no LTO, no
@@ -223,7 +223,7 @@ jobs:
         shell: bash
 
       - name: Install Rust toolchain
-        run: rustup toolchain install stable --profile minimal && rustup default stable
+        run: rustup toolchain install
         shell: bash
 
       # cargo's dry run passes for a version that already exists, and the real publish would then fail after
@@ -354,7 +354,7 @@ jobs:
         shell: bash
 
       - name: Install Rust toolchain
-        run: rustup toolchain install stable --profile minimal && rustup default stable
+        run: rustup toolchain install
         shell: bash
 
       # Trades this run's GitHub identity for a crates.io token that lives for the run (about 30 minutes).

@@ -1,0 +1,6 @@
+# The Rust that CI, releases and a clone of this repository build with. The minimum supported version
+# is `rust-version` in Cargo.toml, which the MSRV job in CI checks.
+[toolchain]
+channel = "1.101.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]
