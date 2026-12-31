@@ -1,4 +1,4 @@
-<!-- Cargo.lock=6be5a3405f4e52163d5e5c11d4f14795984b9fa1883d9b9f1e8d27e9c51a751a ui/pnpm-lock.yaml=6cd3b26baf9bbb607c11ae1582429014339a9aa17f3fe6e6ef7c4815c995c1bf -->
+<!-- Cargo.lock=6be5a3405f4e52163d5e5c11d4f14795984b9fa1883d9b9f1e8d27e9c51a751a ui/pnpm-lock.yaml=ff14d3c4bf4e5394f5f7c917bbb5de7516ec244daae9336020323897ba8915c4 -->
 # Third-party licenses
 
 Kaanal itself is licensed under the Apache License 2.0 (`LICENSE`). A release contains the third-party
