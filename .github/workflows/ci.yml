@@ -158,7 +158,7 @@ jobs:
           name: bench-baseline
           path: bench.json
 
-  # Studio's frontend (ui/). Vite+ is pinned to the version in ui/pnpm-workspace.yaml (1.11.1); setup-vp is the
+  # Studio's frontend (ui/). Vite+ is pinned to the version in ui/pnpm-workspace.yaml (1.12.0); setup-vp is the
   # documented CI install method (https://viteplus.dev/guide/ci). The bundle is a build artifact, never
   # committed: the Rust jobs above build without it (/__kaanal/studio then serves the status page).
   ui:
@@ -171,7 +171,7 @@ jobs:
       - name: Set up Vite+
         uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         with:
-          version: "1.11.1"
+          version: "1.12.0"
           node-version: "26"
           working-directory: ui
           cache: true
