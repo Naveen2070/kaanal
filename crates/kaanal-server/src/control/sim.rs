@@ -81,6 +81,8 @@ pub(super) struct Applied {
     /// The scenarios in force (the named one, else the active stack) defined through the control
     /// API (`Source::Runtime`): no file or config holds them, so a command cannot repeat them.
     pub(super) runtime: Vec<String>,
+    /// The capacity overrides of the same scenarios.
+    pub(super) limits: kaanal_core::LimitLayer,
 }
 
 /// **Private.** The system in force and the chaos `req` runs under: the named scenario's alone,
@@ -96,17 +98,19 @@ pub(super) fn applied_inputs(st: &AppState, req: &RunRequest) -> Result<Applied,
             .cloned()
             .collect()
     };
-    let (chaos, snap, runtime) = if let Some(name) = &req.scenario {
+    let (chaos, snap, runtime, limits) = if let Some(name) = &req.scenario {
         let mut stack = kaanal_core::ChaosStack::default();
         stack
             .set_active(&c.scenarios, std::slice::from_ref(name))
             .map_err(|_| reject(StatusCode::NOT_FOUND, &format!("unknown scenario '{name}'")))?;
         let runtime = runtime_of(std::slice::from_ref(name));
-        (stack.compile(&c.scenarios), None, runtime)
+        let limits = stack.compile_limits(&c.scenarios);
+        (stack.compile(&c.scenarios), None, runtime, limits)
     } else {
         let snap = st.snapshot();
         let runtime = runtime_of(snap.stack.active());
-        (snap.chaos.clone(), Some(snap), runtime)
+        let limits = snap.stack.compile_limits(&c.scenarios);
+        (snap.chaos.clone(), Some(snap), runtime, limits)
     };
     drop(c);
     Ok(Applied {
@@ -114,7 +118,23 @@ pub(super) fn applied_inputs(st: &AppState, req: &RunRequest) -> Result<Applied,
         chaos,
         snap,
         runtime,
+        limits,
     })
+}
+
+/// **Private.** [`applied_inputs`] for a sweep or a plan: they change capacity themselves, so
+/// they take no scenario limits.
+pub(super) fn fixed_inputs(st: &AppState, req: &RunRequest, what: &str) -> Result<Applied, Reject> {
+    let applied = applied_inputs(st, req)?;
+    if applied.limits.is_empty() {
+        return Ok(applied);
+    }
+    Err(reject(
+        StatusCode::BAD_REQUEST,
+        &format!(
+            "a scenario in force has limits, and {what} changes capacity itself; deactivate it or name a scenario without limits"
+        ),
+    ))
 }
 
 /// **Private.** `202` with the id and a `Location` to poll.
@@ -154,10 +174,10 @@ pub async fn post_run(State(st): State<Arc<AppState>>, body: Bytes) -> Result<Re
         seed: b.seed,
         scenario: b.scenario,
     };
-    let (g, chaos, source, draft_rev) = match b.source.as_deref() {
+    let (g, chaos, limits, source, draft_rev) = match b.source.as_deref() {
         None | Some("applied") => {
             let a = applied_inputs(&st, &req)?;
-            (a.g, a.chaos, "applied", None)
+            (a.g, a.chaos, a.limits, "applied", None)
         }
         Some("draft") => {
             let (job, rev) = draft_job(&st, &req).await.map_err(|e| match e {
@@ -174,7 +194,7 @@ pub async fn post_run(State(st): State<Arc<AppState>>, body: Bytes) -> Result<Re
                 ),
                 DraftRunError::Internal(m) => reject(StatusCode::INTERNAL_SERVER_ERROR, &m),
             })?;
-            (job.g, job.chaos, "draft", Some(rev))
+            (job.g, job.chaos, job.limits, "draft", Some(rev))
         }
         Some(_) => {
             return Err(reject(
@@ -189,6 +209,7 @@ pub async fn post_run(State(st): State<Arc<AppState>>, body: Bytes) -> Result<Re
     let mut job = Job {
         g,
         chaos,
+        limits,
         cfg: planned.cfg.clone(),
     };
     check(&job).map_err(|m| reject(StatusCode::BAD_REQUEST, &m))?;

@@ -9,7 +9,7 @@
 //! `scenario` is named, and the record carries the seed, the fingerprint and the chaos digest.
 //! Kaanal never applies the plan: the draft and the design in force are left as they were.
 
-use super::sim::{Applied, accepted, applied_inputs, busy, from_sim, parse_profile};
+use super::sim::{Applied, accepted, busy, fixed_inputs, from_sim, parse_profile};
 use super::sweep::{chaos_digest, limit, live_chaos};
 use super::*;
 use crate::sim::plan_draft::{
@@ -84,6 +84,16 @@ pub struct PlanBody {
 
 fn bad(m: &str) -> Reject {
     reject(StatusCode::BAD_REQUEST, m)
+}
+
+/// **Private.** Every node `keep:` names is one of the design in force.
+fn known_nodes(keep: &[String], cfg: &kaanal_core::Config) -> Result<(), Reject> {
+    match keep.iter().find(|k| !cfg.nodes.contains_key(*k)) {
+        Some(k) => Err(bad(&format!(
+            "keep: '{k}' is not a node of the design in force"
+        ))),
+        None => Ok(()),
+    }
 }
 
 /// **Private.** The target, each bound checked against `base`'s streams (the factor and the offered
@@ -199,13 +209,10 @@ pub async fn post_plan(State(st): State<Arc<AppState>>, body: Bytes) -> Result<R
         chaos,
         snap,
         runtime,
-    } = applied_inputs(&st, &req)?;
+        limits: _,
+    } = fixed_inputs(&st, &req, "a plan")?;
     let cfg = &g.config;
-    if let Some(k) = b.keep.iter().find(|k| !cfg.nodes.contains_key(*k)) {
-        return Err(bad(&format!(
-            "keep: '{k}' is not a node of the design in force"
-        )));
-    }
+    known_nodes(&b.keep, cfg)?;
     let (secs, cap, provs) = (b.time_limit_s, b.run_cap, b.providers);
     let cheapest = cheapest_asked(b.cheapest, secs, cap, provs, cfg).map_err(|e| bad(&e))?;
     let (label, inline_profile) = if let Some((label, profile)) = parsed {
@@ -261,6 +268,7 @@ pub async fn post_plan(State(st): State<Arc<AppState>>, body: Bytes) -> Result<R
         let job = Job {
             g,
             chaos,
+            limits: kaanal_core::LimitLayer::default(),
             cfg: planned.cfg,
         };
         let r = Request {
@@ -345,6 +353,7 @@ fn run_plan(
         &Job {
             g: proposed,
             chaos: job.chaos.clone(),
+            limits: kaanal_core::LimitLayer::default(),
             cfg: job.cfg.clone(),
         },
         &opts,

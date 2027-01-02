@@ -16,6 +16,7 @@ fn config() -> String {
     journeys: [ {{ endpoint: 'GET /users/{{id}}' }} ]
 scenarios:
   slow: {{ chaos: [ {{ node: app, latency_ms: 50 }} ] }}
+  tight: {{ limits: [ {{ node: app, rate_limit: {{ rps: 1, burst: 1 }} }} ] }}
 ",
         system("1ms")
     )
@@ -313,4 +314,37 @@ async fn mocks_stay_responsive_during_a_run() {
         during.iter().copied().fold(0.0, f64::max)
     );
     assert!(b < a + 50.0, "mock p99 rose from {a:.2} to {b:.2} ms");
+}
+
+#[tokio::test]
+async fn a_run_applies_the_scenarios_limits_and_sweep_and_plan_refuse_them() {
+    let s = start(&config()).await;
+    let run = async |scenario: Option<&str>| {
+        let mut body = json!({ "profile": "peak", "duration_s": 20 });
+        if let Some(n) = scenario {
+            body["scenario"] = json!(n);
+        }
+        let v: Value = post(&s, body).await.json().await.unwrap();
+        let done = finished(&s, v["id"].as_str().unwrap()).await;
+        assert_eq!(done["state"], "done", "{done}");
+        done["summary"]["failed"].as_u64().unwrap()
+    };
+    assert_eq!(run(None).await, 0);
+    assert!(run(Some("tight")).await > 1000);
+    for (path, body) in [
+        (
+            "/__kaanal/sim/sweep",
+            json!({ "profile": "peak", "scenario": "tight" }),
+        ),
+        (
+            "/__kaanal/sim/plan",
+            json!({ "profile": "peak", "scenario": "tight", "target": { "req_s": 10 } }),
+        ),
+    ] {
+        let r = s.send(reqwest::Method::POST, path, Some(body)).await;
+        let status = r.status();
+        let text = r.text().await.unwrap();
+        assert_eq!(status, 400, "{path}: {text}");
+        assert!(text.contains("has limits"), "{path}: {text}");
+    }
 }

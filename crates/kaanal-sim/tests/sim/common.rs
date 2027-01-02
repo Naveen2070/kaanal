@@ -221,6 +221,6 @@ pub(crate) fn scenario(name: &str, entries: Vec<(ChaosKey, ChaosLayer)>) -> Scen
         description: None,
         layers,
         pins: kaanal_core::PinLayer::default(),
-        limits: Default::default(),
+        limits: kaanal_core::LimitLayer::default(),
     }
 }

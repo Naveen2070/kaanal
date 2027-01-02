@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use kaanal_core::cost::{CostReport, egress_flows, estimate_with_egress};
-use kaanal_core::{Config, EffectiveChaos, Endpoints, Topology};
+use kaanal_core::{Config, EffectiveChaos, Endpoints, LimitLayer, Topology};
 use kaanal_sim::sweep::{Options, Point, SweepResult, sweep};
 use kaanal_sim::{Limits, SimConfig, Summary, run_with_limits, summarize};
 
@@ -21,6 +21,8 @@ pub(crate) struct Job {
     pub g: Arc<Generation>,
     /// The chaos in force when the run started (live, or one named scenario).
     pub chaos: EffectiveChaos,
+    /// The capacity overrides of the scenarios in force.
+    pub limits: LimitLayer,
     /// The streams, duration, warmup and seed.
     pub cfg: SimConfig,
 }
@@ -31,7 +33,8 @@ pub(crate) struct Job {
 /// # Errors
 /// The simulator's message (rate range, unknown endpoint, workload too large, ...).
 pub(crate) fn check(job: &Job) -> Result<(), String> {
-    kaanal_sim::check_with_limits(&job.g.topo, &job.g.endpoints, &job.cfg, &Limits::server())
+    let topo = job.g.topo.with_limits(&job.limits);
+    kaanal_sim::check_with_limits(&topo, &job.g.endpoints, &job.cfg, &Limits::server())
 }
 
 /// Runs the simulation and folds the report into a summary and a log sample; the other hop
@@ -40,22 +43,17 @@ pub(crate) fn check(job: &Job) -> Result<(), String> {
 /// # Errors
 /// The simulator's message.
 pub(crate) fn execute_run(job: &Job) -> Result<(Summary, LogSample, CostReport), String> {
+    let topo = job.g.topo.with_limits(&job.limits);
     let report = run_with_limits(
-        &job.g.topo,
+        &topo,
         &job.g.endpoints,
         &job.chaos,
         &job.cfg,
         &Limits::server(),
     )?;
-    let log = sample(&report, &job.g.topo, &job.g.endpoints, &job.cfg);
-    let summary = summarize(&job.g.topo, &job.g.endpoints, &job.cfg, &report);
-    let cost = cost_of(
-        &job.g.config,
-        &job.g.topo,
-        &job.g.endpoints,
-        &job.cfg,
-        &summary,
-    );
+    let log = sample(&report, &topo, &job.g.endpoints, &job.cfg);
+    let summary = summarize(&topo, &job.g.endpoints, &job.cfg, &report);
+    let cost = cost_of(&job.g.config, &topo, &job.g.endpoints, &job.cfg, &summary);
     Ok((summary, log, cost))
 }
 

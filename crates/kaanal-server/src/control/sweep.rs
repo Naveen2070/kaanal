@@ -7,7 +7,7 @@
 //! ([`first_profile`]). There is no `source` (the draft is not swept) and no `duration_s`/`warmup_s`
 //! (each point sizes its own window), so a body naming them is a `400` (unknown field).
 
-use super::sim::{Applied, accepted, applied_inputs, busy, from_sim, parse_profile};
+use super::sim::{Applied, accepted, busy, fixed_inputs, from_sim, parse_profile};
 use super::*;
 use crate::sim::profile::{Profile, RunRequest, first_profile, to_sim};
 use crate::sim::report::{ReportError, report};
@@ -113,7 +113,8 @@ pub async fn post_sweep(State(st): State<Arc<AppState>>, body: Bytes) -> Result<
         chaos,
         snap,
         runtime,
-    } = applied_inputs(&st, &req)?;
+        limits: _,
+    } = fixed_inputs(&st, &req, "a sweep")?;
     let (label, inline_profile) = if let Some((label, profile)) = parsed {
         let inline = match profile {
             Profile::Inline(_) => posted,
@@ -158,6 +159,7 @@ pub async fn post_sweep(State(st): State<Arc<AppState>>, body: Bytes) -> Result<
         let job = Job {
             g,
             chaos,
+            limits: kaanal_core::LimitLayer::default(),
             cfg: planned.cfg,
         };
         let result = execute_sweep(&job, &opts, &mut |p| st.sims.sweep_point(&id2, p.clone()));
