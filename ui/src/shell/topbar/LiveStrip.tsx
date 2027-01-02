@@ -7,6 +7,7 @@
 import { Pause, Play, RotateCcw, Workflow } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../data/api/client";
+import { useLimitedDoc } from "../../data/store/limits";
 import { useDraft } from "../../data/store/draft";
 import { useLive, type LiveStatus } from "../../data/store/live";
 import { windowFigures, type Source } from "../../data/store/liveMath";
@@ -49,7 +50,7 @@ export function LiveStrip({
   const ticks = useLive((s) => s.ticks);
   const status = useLive((s) => s.status);
   const hello = useLive((s) => s.hello);
-  const doc = useDraft((s) => s.view?.doc ?? null);
+  const doc = useLimitedDoc(useDraft((s) => s.view?.doc ?? null));
   const fig = windowFigures(ticks, 1000, src);
   const slow = windowFigures(ticks, 10_000, src);
   const busiest = liveFeed(ticks, doc, hello?.nodes, src === "real" ? "real" : "all")

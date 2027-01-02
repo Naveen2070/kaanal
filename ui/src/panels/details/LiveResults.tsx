@@ -4,6 +4,7 @@
 
 import { useEffect, useState } from "react";
 import { LazyBoundary } from "../../kit/LazyBoundary";
+import { useLimitedDoc } from "../../data/store/limits";
 import { useDraft } from "../../data/store/draft";
 import { useLive } from "../../data/store/live";
 import { endpointFigures, errorKinds, LIVE_BUCKETS } from "../../data/store/liveMath";
@@ -24,7 +25,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 export function LiveResults() {
   const ticks = useLive((s) => s.ticks);
   const hello = useLive((s) => s.hello);
-  const doc = useDraft((s) => s.view?.doc ?? null);
+  const doc = useLimitedDoc(useDraft((s) => s.view?.doc ?? null));
   const nodes = liveFeed(ticks, doc, hello?.nodes).nodes;
   const [selected] = useSelected();
   const kinds = errorKinds(ticks);

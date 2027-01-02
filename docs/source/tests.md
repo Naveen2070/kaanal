@@ -2553,3 +2553,4 @@ The `server` and `overall` rows go over loopback HTTP and are noisy: compare the
 | `scenario_load_and_show_keep_limits`                                | The CLI sends `limits` and prints them.                                                  |
 | `limits_print_each_field_with_its_values`                           | The `limit NODE:` line of `status` and `node list`.                                      |
 | `the_limits_of_the_active_scenarios_are_listed`                     | The Live tab of Studio lists them (`Live.test.tsx`).                                     |
+| `NodeCard.test.tsx`, `limits.test.ts`                               | The card shows the limit in force in place of the file's setting; the store follows the server. |

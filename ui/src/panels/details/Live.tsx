@@ -12,6 +12,7 @@ import {
   type PinsView,
   type ScenarioRow,
 } from "../../data/api/types";
+import { describeLimit, useLimits } from "../../data/store/limits";
 import { runNow } from "../../data/store/loopRuntime";
 import { notify } from "../../shell/toast/toasts";
 import { Section, UnitInput } from "./Field";
@@ -20,7 +21,6 @@ import { SaveScenario } from "./SaveScenario";
 import { TIME_UNITS } from "./units";
 import {
   applyAndStart,
-  describeLimit,
   describePin,
   leaseLeft,
   LEASES,
@@ -84,6 +84,7 @@ export function Live() {
       notify.error(say(e), "live");
     }
     load();
+    void useLimits.getState().refresh();
   };
 
   if (data === undefined) return <p className="p-3 text-sm text-muted">Loading...</p>;
