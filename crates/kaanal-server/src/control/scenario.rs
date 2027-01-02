@@ -19,7 +19,7 @@ pub async fn list_scenarios(State(st): State<Arc<AppState>>) -> Json<Value> {
                 "name": s.name,
                 "source": source_name(src),
                 "description": s.description,
-                "entries": s.layers.entry_count() + s.pins.len(),
+                "entries": s.entry_count(),
                 "active": snap.stack.active().contains(&s.name),
             });
             o["pins"] = json!(pins_json(&s.pins));
@@ -42,13 +42,22 @@ pub async fn get_scenario(
 ) -> Result<Json<Value>, Reject> {
     let (c, g) = locked(&st)?;
     let (s, src) = c.scenarios.get(&name).ok_or_else(|| unknown(&name))?;
-    Ok(Json(json!({
+    let mut o = json!({
         "name": s.name,
         "source": source_name(src),
         "description": s.description,
         "chaos": layers_json(&g, &s.layers),
         "pins": pins_json(&s.pins),
-    })))
+    });
+    if !s.limits.is_empty() {
+        o["limits"] = json!(limits_json(&s.limits));
+    }
+    Ok(Json(o))
+}
+
+/// **Private.** A scenario's limits as the entries a `PUT` accepts.
+pub(crate) fn limits_json(limits: &kaanal_core::LimitLayer) -> Vec<Value> {
+    limits.iter().map(|(_, e)| json!(e)).collect()
 }
 
 /// **Private.** A scenario's pins as the entries a `PUT` accepts.

@@ -126,15 +126,32 @@ fn scenario_load_checks_the_file_here() {
     let e = usage_fails(&up, &["scenario", "load", badname.to_str().unwrap()]);
     assert!(e.contains("invalid scenario name"), "{e}");
 
-    // reserved keys are refused here, like the server would, and nothing is defined
+    // a limit that sets nothing is refused here, like the server would, and nothing is defined
     let lim = write(
         "lim.yaml",
-        "limits: {}\nchaos:\n  - { node: db, down: true }\n",
+        "limits:\n  - { node: db }\nchaos:\n  - { node: db, down: true }\n",
     );
     let e = fails(&up, &["scenario", "load", lim.to_str().unwrap()]);
-    assert!(e.contains("not supported"), "{e}");
+    assert!(e.contains("sets nothing"), "{e}");
     let list = ok(&up, &["scenario", "list"]);
     assert!(!list.contains("lim "), "{list}");
+}
+
+#[test]
+fn scenario_load_and_show_keep_limits() {
+    let (up, dir) = scenario_up("scn-limits");
+    let f = dir.join("small.yaml");
+    std::fs::write(
+        &f,
+        "limits:\n  - { node: db, rate_limit: { rps: 5, burst: 2 } }\n",
+    )
+    .unwrap();
+    ok(&up, &["scenario", "load", f.to_str().unwrap()]);
+    let show = ok(&up, &["scenario", "show", "small"]);
+    assert!(
+        show.contains("limit ") && show.contains("\"burst\":2"),
+        "{show}"
+    );
 }
 
 #[test]
@@ -156,7 +173,11 @@ fn scenario_load_places_shape_errors_in_the_file_and_sends_nothing() {
             "chaos:\n  - { node: db, latency_ms: 1 }\n  - { node: db, down: true }\n",
             "same key",
         ),
-        ("empty.yaml", "chaos: []\n", "at least one of chaos or pins"),
+        (
+            "empty.yaml",
+            "chaos: []\n",
+            "at least one of chaos, pins or limits",
+        ),
         (
             "status.yaml",
             "chaos:\n  - { node: db, error_rate: 0.5, error_status: 404 }\n",

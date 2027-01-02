@@ -46,12 +46,17 @@ pub struct SaveBody {
 
 /// **Private.** A scenario file's text. JSON is YAML: one flow mapping per entry, strings
 /// escaped by `serde_json`.
-pub(super) fn scenario_yaml(description: Option<&str>, chaos: &[Value], pins: &[Value]) -> String {
+pub(super) fn scenario_yaml(
+    description: Option<&str>,
+    chaos: &[Value],
+    pins: &[Value],
+    limits: &[Value],
+) -> String {
     let mut yaml = String::new();
     if let Some(d) = description {
         let _ = writeln!(yaml, "description: {}", Value::String(d.to_string()));
     }
-    for (head, list) in [("chaos", chaos), ("pins", pins)] {
+    for (head, list) in [("chaos", chaos), ("pins", pins), ("limits", limits)] {
         if list.is_empty() {
             continue;
         }
@@ -67,6 +72,7 @@ pub(super) fn scenario_yaml(description: Option<&str>, chaos: &[Value], pins: &[
 pub(super) struct SaveSource {
     pub(super) chaos: Vec<Value>,
     pub(super) pins: Vec<Value>,
+    pub(super) limits: Vec<Value>,
     pub(super) description: Option<String>,
 }
 
@@ -78,7 +84,7 @@ pub(super) fn save_source(
     c: &MutexGuard<'_, Control>,
     from: SaveFrom,
 ) -> Result<SaveSource, Reject> {
-    let (chaos, pins, description) = match from {
+    let (chaos, pins, limits, description) = match from {
         SaveFrom::Live => {
             if let Some((k, _)) = c
                 .stack
@@ -98,6 +104,7 @@ pub(super) fn save_source(
             (
                 layers_json(g, c.stack.live()),
                 pins_json(c.stack.live_pins()),
+                Vec::new(),
                 None,
             )
         }
@@ -108,13 +115,20 @@ pub(super) fn save_source(
             for (k, r) in snap.pins.iter() {
                 won.insert(k.clone(), r.entry);
             }
-            (effective_entries(g, &snap.chaos)?, pins_json(&won), None)
+            let limits = snap.stack.compile_limits(&c.scenarios);
+            (
+                effective_entries(g, &snap.chaos)?,
+                pins_json(&won),
+                limits_json(&limits),
+                None,
+            )
         }
         SaveFrom::Scenario(other) => match c.scenarios.get(&other) {
             None => return Err(unknown(&other)),
             Some((s, _)) => (
                 layers_json(g, &s.layers),
                 pins_json(&s.pins),
+                limits_json(&s.limits),
                 s.description.clone(),
             ),
         },
@@ -122,6 +136,7 @@ pub(super) fn save_source(
     Ok(SaveSource {
         chaos,
         pins,
+        limits,
         description,
     })
 }
@@ -194,12 +209,13 @@ pub async fn save_scenario(
     let SaveSource {
         chaos: entries,
         pins,
+        limits,
         description,
     } = save_source(&st, &g, &c, from)?;
-    if entries.is_empty() && pins.is_empty() {
+    if entries.is_empty() && pins.is_empty() && limits.is_empty() {
         return Err(reject(StatusCode::BAD_REQUEST, "nothing to save"));
     }
-    let yaml = scenario_yaml(description.as_deref(), &entries, &pins);
+    let yaml = scenario_yaml(description.as_deref(), &entries, &pins, &limits);
     // The memory copy comes from the same parse a reload would do, so disk and memory agree.
     let cfg = parse_scenario(&yaml).map_err(|e| reject(StatusCode::BAD_REQUEST, &e.to_string()))?;
     let (scenario, _) = resolve_scenario(&b.name, &cfg, &g.topo, &g.endpoints, &|ep| {

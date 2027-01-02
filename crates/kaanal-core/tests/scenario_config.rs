@@ -82,7 +82,11 @@ fn bad_scenarios_are_rejected_with_the_entry_and_field() {
             "chaos.0.endpoint",
         ),
         ("chaos: [ { node: db } ]", "sets nothing", "chaos.0"),
-        ("chaos: []", "at least one of chaos or pins", "chaos"),
+        (
+            "chaos: []",
+            "at least one of chaos, pins or limits",
+            "chaos",
+        ),
         (
             "chaos: [ { node: db, error_kind: status, error_status: 200, error_rate: 0.1 } ]",
             "500-504",
@@ -114,9 +118,9 @@ fn bad_scenarios_are_rejected_with_the_entry_and_field() {
             "chaos.1",
         ),
         (
-            "chaos: [ { node: db, down: true } ]\nlimits: { rate: 1 }",
-            "not supported yet",
-            "limits",
+            "chaos: [ { node: db, down: true } ]\nlimits: [ { node: db } ]",
+            "sets nothing",
+            "limits.0",
         ),
     ];
     for (y, want, at) in cases {

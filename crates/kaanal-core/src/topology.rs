@@ -105,7 +105,7 @@ pub struct RateLimit {
 
 /// **Private.** A node's admission control: a pool, or `concurrency` in either form.
 /// (Both together is a load error in `Config::from_yaml`; a hand-built `Config` gets the pool.)
-fn admission_of(n: &NodeConfig) -> Option<Admission> {
+pub(crate) fn admission_of(n: &NodeConfig) -> Option<Admission> {
     match (n.pool(), n.concurrency()) {
         (Some(p), _) => Some(Admission {
             slots: p.size.get(),
@@ -130,7 +130,7 @@ fn admission_of(n: &NodeConfig) -> Option<Admission> {
 /// `memory.slots()` requests at once, so the slot count is the lower of that and `concurrency`. A node
 /// with no admission of its own refuses what does not fit at once (queue 0, 503): memory does not
 /// wait. Nothing changes for a node with no memory.
-fn with_memory(adm: Option<Admission>, memory: Option<&Memory>) -> Option<Admission> {
+pub(crate) fn with_memory(adm: Option<Admission>, memory: Option<&Memory>) -> Option<Admission> {
     let Some(m) = memory else { return adm };
     let cap = m.slots().max(1);
     match adm {
@@ -152,7 +152,7 @@ fn with_memory(adm: Option<Admission>, memory: Option<&Memory>) -> Option<Admiss
     clippy::cast_sign_loss,
     reason = "load checks bound rps to (0, 1e9] and burst / rps to a year, so the interval is 1 ns to 3.2e16 ns"
 )]
-fn rate_limit_of(r: &RateLimitConfig) -> RateLimit {
+pub(crate) fn rate_limit_of(r: &RateLimitConfig) -> RateLimit {
     RateLimit {
         interval_ns: ((1e9 / r.rps).round() as u64).max(1),
         burst: r.burst.get(),

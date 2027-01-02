@@ -1,7 +1,8 @@
 //! Scenario files: the `chaos:` entries, `pins:` and the scenario parser.
 
 use super::{
-    ConfigError, Deserialize, Deserializer, JsonSchema, PinEntryConfig, Serialize, serde_error,
+    ConcurrencyConfig, ConfigError, Deserialize, Deserializer, JsonSchema, PinEntryConfig,
+    PoolConfig, RateLimitConfig, Serialize, serde_error,
 };
 
 /// One named scenario: chaos entries and UI-state pins applied together when it is active.
@@ -12,7 +13,7 @@ pub struct ScenarioConfig {
     #[serde(default)]
     pub description: Option<String>,
     /// The chaos entries. Each names a `node`, an `endpoint` or both, and sets at least one
-    /// of the patch fields. A scenario needs `chaos`, `pins` or both.
+    /// of the patch fields. A scenario needs at least one of `chaos`, `pins` or `limits`.
     #[serde(default)]
     pub chaos: Vec<ChaosEntry>,
     /// UI-state pins applied together with the chaos: each forces one endpoint to
@@ -20,11 +21,10 @@ pub struct ScenarioConfig {
     #[serde(default, deserialize_with = "null_as_empty")]
     #[schemars(schema_with = "crate::schema::pins")]
     pub pins: Vec<PinEntryConfig>,
-    /// **Private.** Reserved: runtime limit overrides; rejected as "not supported yet".
-    /// An explicit `null` reads as absent.
-    #[serde(default)]
-    #[schemars(skip)]
-    pub(crate) limits: Option<serde::de::IgnoredAny>,
+    /// Capacity overrides in force while the scenario is active: each replaces a node's
+    /// `concurrency`, `pool` or `rate_limit`. Absent = none.
+    #[serde(default, deserialize_with = "null_as_empty")]
+    pub limits: Vec<LimitEntry>,
 }
 
 /// **Private.** A list where an explicit `null` reads as empty.
@@ -34,19 +34,23 @@ pub(super) fn null_as_empty<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
     Ok(Option::<Vec<T>>::deserialize(d)?.unwrap_or_default())
 }
 
-impl ScenarioConfig {
-    /// Rejects the reserved key that parses but does nothing yet (`limits`). One source for
-    /// the message: the server and `kaanal scenario load` both call it. A `null` (a key with
-    /// no value) counts as absent; any other value, even `{}`, is rejected.
-    ///
-    /// # Errors
-    /// `"limits: not supported yet (...)"`.
-    pub fn check_supported(&self) -> Result<(), String> {
-        if self.limits.is_some() {
-            return Err("limits: not supported yet (runtime limit overrides)".into());
-        }
-        Ok(())
-    }
+/// One `limits:` entry: a node and the capacity settings that replace its own.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LimitEntry {
+    /// The node it applies to, every copy of it.
+    pub node: String,
+    /// Replaces the node's slots, written as on the node. Not with `pool`. Absent = its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(schema_with = "crate::schema::concurrency")]
+    pub concurrency: Option<ConcurrencyConfig>,
+    /// Replaces the node's connection pool (`database`, `external-api`). Not with `concurrency`.
+    /// Absent = its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pool: Option<PoolConfig>,
+    /// Replaces the node's rate limit. Absent = its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rate_limit: Option<RateLimitConfig>,
 }
 
 /// One chaos entry of a scenario: where it applies plus the fields it sets.

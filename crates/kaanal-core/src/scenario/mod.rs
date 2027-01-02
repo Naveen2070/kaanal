@@ -14,6 +14,8 @@ use crate::diagnostics::{Located, PathSeg};
 use crate::pin::{EffectivePins, EmptyOk, PinLayer, PinSource, PinState};
 use crate::topology::{NodeId, Topology};
 
+pub use limits::LimitLayer;
+
 /// Most scenarios a [`ScenarioSet`] holds.
 pub const MAX_SCENARIOS: usize = 128;
 /// Most entries (keys) one scenario may carry. [`ScenarioSet::insert`] and
@@ -95,7 +97,7 @@ impl Source {
 /// Name rules and the entry bound, shared by `insert` and `replace`.
 fn check(s: &Scenario) -> Result<(), String> {
     valid_name(&s.name)?;
-    let n = s.layers.entry_count() + s.pins.len();
+    let n = s.entry_count();
     if n > MAX_ENTRIES {
         return Err(format!(
             "scenario '{}' has {n} entries; at most {MAX_ENTRIES}",
@@ -116,6 +118,16 @@ pub struct Scenario {
     pub layers: ChaosState,
     /// The pins this scenario applies when active.
     pub pins: PinLayer,
+    /// The capacity overrides this scenario applies when active.
+    pub limits: LimitLayer,
+}
+
+impl Scenario {
+    /// How many entries it holds: chaos keys, pins and limits.
+    #[must_use]
+    pub fn entry_count(&self) -> usize {
+        self.layers.entry_count() + self.pins.len() + self.limits.len()
+    }
 }
 
 /// Every known scenario, in definition order.
@@ -303,6 +315,7 @@ fn missing(path: Vec<PathSeg>, message: String) -> ScenarioError {
     }
 }
 
+mod limits;
 mod shape;
 pub use shape::validate_scenario_shape;
 use shape::{Shaped, ShapedPin, shape};
@@ -423,6 +436,7 @@ pub fn resolve_scenario(
         let (key, layer) = resolve_entry(name, i, s, topo, endpoints, &mut warnings)?;
         layers.set(key, layer);
     }
+    let limits = limits::resolve(&cfg.limits, topo)?;
     for (i, p) in shaped_pins.into_iter().enumerate() {
         resolve_pin(i, &p, endpoints, empty_ok)?;
         pins.insert(p.key, p.entry);
@@ -433,6 +447,7 @@ pub fn resolve_scenario(
             description: cfg.description.clone(),
             layers,
             pins,
+            limits,
         },
         warnings,
     ))
@@ -587,6 +602,19 @@ impl ChaosStack {
             .collect();
         layers.push(&self.live);
         compile_layers(&layers)
+    }
+
+    /// Folds the limits of the active scenarios, bottom to top: for each node a later
+    /// scenario's slots or rate limit replaces an earlier one's.
+    #[must_use]
+    pub fn compile_limits(&self, set: &ScenarioSet) -> LimitLayer {
+        let mut out = LimitLayer::default();
+        for n in &self.active {
+            if let Some((s, _)) = set.get(n) {
+                out.overlay(&s.limits);
+            }
+        }
+        out
     }
 
     /// Folds the pins of the active scenarios (bottom to top) and the live pins (last, so

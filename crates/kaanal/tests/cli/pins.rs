@@ -203,7 +203,7 @@ fn scenario_show_prints_pins() {
 }
 
 #[test]
-fn scenario_load_accepts_pins_only_file_and_still_refuses_limits() {
+fn scenario_load_accepts_pins_only_file_and_checks_limits() {
     let (up, dir) = scenario_up("pins-load");
     let write = |n: &str, t: &str| {
         let f = dir.join(n);
@@ -227,10 +227,10 @@ fn scenario_load_accepts_pins_only_file_and_still_refuses_limits() {
 
     let lim = write(
         "lim2.yaml",
-        "limits: {}\npins:\n  - { endpoint: \"GET /users\", state: loading }\n",
+        "limits: [ { node: nope, concurrency: 1 } ]\npins:\n  - { endpoint: \"GET /users\", state: loading }\n",
     );
     let e = fails(&up, &["scenario", "load", lim.to_str().unwrap()]);
-    assert!(e.contains("not supported"), "{e}");
+    assert!(e.contains("unknown node 'nope'"), "{e}");
 }
 
 // ---- logs and trace (C1) ----

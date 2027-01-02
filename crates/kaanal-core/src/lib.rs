@@ -51,9 +51,9 @@ pub use chaos::{
 };
 pub use config::{
     BreakerConfig, Budget, ChaosEntry, Config, ConfigError, Determinism, EdgeRef, EndpointConfig,
-    EndpointsConfig, EventConfig, Hold, JourneyConfig, NodeKind, RetryConfig, ScenarioConfig,
-    SeedSource, ShapeConfig, StreamConfig, TrafficConfig, check_profile, parse_scenario,
-    preprocess, strip_bom, valid_locale_tag,
+    EndpointsConfig, EventConfig, Hold, JourneyConfig, LimitEntry, NodeKind, RetryConfig,
+    ScenarioConfig, SeedSource, ShapeConfig, StreamConfig, TrafficConfig, check_profile,
+    parse_scenario, preprocess, strip_bom, valid_locale_tag,
 };
 pub use diagnostics::{Located, PathSeg};
 pub use dist::Dist;
@@ -71,8 +71,8 @@ pub use replay::{
 };
 pub use rng::HopRng;
 pub use scenario::{
-    ChaosStack, MAX_ENTRIES, MAX_SCENARIOS, Scenario, ScenarioError, ScenarioSet, Source,
-    endpoint_key, resolve_scenario, valid_name, validate_scenario_shape,
+    ChaosStack, LimitLayer, MAX_ENTRIES, MAX_SCENARIOS, Scenario, ScenarioError, ScenarioSet,
+    Source, endpoint_key, resolve_scenario, valid_name, validate_scenario_shape,
 };
 pub use schema::config_schema;
 pub use spec_skeleton::skeleton_openapi;

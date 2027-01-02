@@ -64,7 +64,7 @@ pub use limits::{BoundedConcurrency, ConcurrencyConfig, PoolConfig, RateLimitCon
 pub use machine::CustomInstance;
 pub use nodes::{CacheFlavor, DbFlavor, Hold, NodeConfig, NodeKind, OpsConfig};
 pub use retry::{Abandon, Budget, DEFAULT_MAX_ATTEMPTS, MAX_ATTEMPTS, RetryConfig};
-pub use scenario::{ChaosEntry, EdgeRef, ScenarioConfig, parse_scenario};
+pub use scenario::{ChaosEntry, EdgeRef, LimitEntry, ScenarioConfig, parse_scenario};
 pub use shape::ShapeConfig;
 use shared::MAX_TOKEN_TTL;
 pub use shared::{
