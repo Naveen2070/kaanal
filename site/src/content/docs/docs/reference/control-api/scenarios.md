@@ -43,12 +43,12 @@ A [scenario](/docs/guides/break/scenarios/) is a named list of chaos entries. Th
 
 It is checked exactly like a file: names against your topology, limits, duplicate keys, `mode` is not allowed in entries (scenario entries always stack). `warnings` lists entries that do nothing (an orphan kind or status) or never fire (a node the endpoint does not visit). Replacing an **active** scenario takes effect at once. Only runtime scenarios can be replaced or undefined: a scenario from `kaanal.yaml` or a file answers `409`.
 
-| Status | When                                                                                                                                                                                        |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `400`  | Bad name, bad entry (the message says where: `chaos[2].node: ...` or `pins[0].status: ...`), a `limits:` key, a scenario with neither `chaos` nor `pins`, an `empty` pin with no empty form |
-| `404`  | Unknown scenario, or an entry naming an unknown node or endpoint                                                                                                                            |
-| `422`  | The body is not a scenario (for example an unknown key such as `mode` in an entry)                                                                                                          |
-| `409`  | Redefining or undefining a scenario that comes from the config or a file                                                                                                                    |
+| Status | When                                                                                                                                                                                                    |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | Bad name, bad entry (the message says where: `chaos[2].node: ...` or `pins[0].status: ...`), a bad `limits[i]` entry, a scenario with no `chaos`, `pins` or `limits`, an `empty` pin with no empty form |
+| `404`  | Unknown scenario, or an entry naming an unknown node or endpoint                                                                                                                                        |
+| `422`  | The body is not a scenario (for example an unknown key such as `mode` in an entry)                                                                                                                      |
+| `409`  | Redefining or undefining a scenario that comes from the config or a file                                                                                                                                |
 
 **Save.** `POST /__kaanal/scenarios/save` writes `scenarios/NAME.yaml` next to `kaanal.yaml` (created if missing) with only set fields, and defines the scenario immediately:
 
