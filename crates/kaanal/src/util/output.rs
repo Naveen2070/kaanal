@@ -59,6 +59,9 @@ pub fn node_rows(topo: &Value, active: &Value, live: &Value) -> Vec<Value> {
             let expires = live["nodes"][name]["expires_in_ms"]
                 .as_object()
                 .and_then(|m| m.values().filter_map(Value::as_u64).min());
+            let limit = active["limits"]
+                .as_array()
+                .and_then(|l| l.iter().find(|e| e["node"] == n["name"]));
             let mut row = serde_json::json!({
                 "node": n["name"], "type": n["type"], "flavor": n["flavor"],
                 "state": if c["down"] == true { "down" } else { "up" },
@@ -67,6 +70,11 @@ pub fn node_rows(topo: &Value, active: &Value, live: &Value) -> Vec<Value> {
             // only a replicated node carries a count, so other rows are unchanged
             if n["replicas"].is_u64() {
                 row["replicas"] = n["replicas"].clone();
+            }
+            // only a node a scenario limits carries them
+            if let Some(mut l) = limit.and_then(Value::as_object).cloned() {
+                l.remove("node");
+                row["limits"] = Value::Object(l);
             }
             row
         })
@@ -106,11 +114,38 @@ pub fn print_node_table(rows: &[Value]) {
         );
         println!("{}", crate::clean(&line));
     }
+    for r in rows {
+        if let Some(l) = r["limits"].as_object() {
+            let name = r["node"].as_str().unwrap_or("");
+            let line = format!("limit {name}: {}", limits_text(l));
+            println!("{}", crate::clean(&line));
+        }
+    }
+}
+
+/// **Private.** `pool size=5 queue=0, rate_limit rps=100.0 burst=20`.
+fn limits_text(limits: &serde_json::Map<String, Value>) -> String {
+    let one = |(field, v): (&String, &Value)| match v.as_object() {
+        Some(o) => o
+            .iter()
+            .fold(field.clone(), |t, (k, v)| format!("{t} {k}={v}")),
+        None => format!("{field} {v}"),
+    };
+    limits.iter().map(one).collect::<Vec<_>>().join(", ")
 }
 
 #[cfg(test)]
 mod tests {
-    use super::remaining;
+    use super::{limits_text, remaining};
+
+    #[test]
+    fn limits_print_each_field_with_its_values() {
+        let v = serde_json::json!({ "concurrency": 4, "rate_limit": { "burst": 2 } });
+        assert_eq!(
+            limits_text(v.as_object().unwrap()),
+            "concurrency 4, rate_limit burst=2"
+        );
+    }
 
     #[test]
     fn remaining_rounds_up_to_whole_seconds() {

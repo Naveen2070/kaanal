@@ -5,7 +5,13 @@
 
 import { useCallback, useEffect, useId, useState } from "react";
 import { ApiError, api } from "../../data/api/client";
-import { PIN_STATES, type PinState, type PinsView, type ScenarioRow } from "../../data/api/types";
+import {
+  type LimitRow,
+  PIN_STATES,
+  type PinState,
+  type PinsView,
+  type ScenarioRow,
+} from "../../data/api/types";
 import { runNow } from "../../data/store/loopRuntime";
 import { notify } from "../../shell/toast/toasts";
 import { Section, UnitInput } from "./Field";
@@ -14,6 +20,7 @@ import { SaveScenario } from "./SaveScenario";
 import { TIME_UNITS } from "./units";
 import {
   applyAndStart,
+  describeLimit,
   describePin,
   leaseLeft,
   LEASES,
@@ -26,6 +33,7 @@ import {
 interface Loaded {
   scenarios: ScenarioRow[];
   pins: PinsView;
+  limits: LimitRow[];
   endpoints: string[];
 }
 
@@ -41,10 +49,11 @@ function useLive() {
   useEffect(() => {
     let live = true;
     const look = () =>
-      Promise.all([api.listScenarios(), api.getPins(), api.getTopology()])
-        .then(([scenarios, pins, topology]): Loaded => ({
+      Promise.all([api.listScenarios(), api.getPins(), api.getTopology(), api.getActive()])
+        .then(([scenarios, pins, topology, active]): Loaded => ({
           scenarios,
           pins,
+          limits: active?.limits ?? [],
           endpoints: topology.endpoints.map((e) => e.key),
         }))
         // 409 before the first Apply, or the server went away: nothing live to show
@@ -189,6 +198,7 @@ export function Live() {
             </ul>
           </>
         )}
+        <Limits rows={data.limits} />
         <SaveScenario onSaved={load} />
       </Section>
 
@@ -203,6 +213,22 @@ export function Live() {
       <Section title="Sample a response">
         <Sample endpoints={data.endpoints} />
       </Section>
+    </div>
+  );
+}
+
+function Limits({ rows }: { rows: LimitRow[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <div className="mb-2 text-xs">
+      <p className="m-0 font-medium">Limits in force</p>
+      <ul className="m-0 list-none p-0 text-muted" aria-label="Limits in force">
+        {rows.map((l) => (
+          <li key={l.node}>
+            <span className="text-text">{l.node}</span>: {describeLimit(l)}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

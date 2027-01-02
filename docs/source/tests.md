@@ -2539,3 +2539,17 @@ The `server` and `overall` rows go over loopback HTTP and are noisy: compare the
 - `tests/draft_http/payload.rs`, `tests/http/payload.rs`: the payload routes (shapes, 404, 413, 422 with the field, the token, the live markers, the prune on Apply, a login route refuses).
 - `crates/kaanal-server/src/live/tick.rs`, `actor.rs`, `live/generator.rs`, `live/mod.rs`: real requests in the total and in `real`, node by node and wire by wire, the real histogram, drops by cause, journeys flagged and capped apart, a foreign topology ignored, the tap copy for a real request, real requests never counted as generated, and a mock request showing in the next tick.
 - `tests/http/admin_mode.rs`: a real request in the ticks, an edit reaching the next request, a scoped request skipping it, back to normal; a collection route refusing an edit.
+
+## Scenario limits
+
+| Test                                                                | What it pins                                                                             |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `tests/scenario_limits.rs` (kaanal-core)                            | Parsing, the entry checks, layering along the stack and `Topology::with_limits`.         |
+| `limits_hold_while_the_scenario_is_active_and_only_then`            | A rate limit answers 429 only while its scenario is active; `scenarios/active` lists it. |
+| `a_scoped_request_does_not_bring_its_scenarios_limits`              | `X-Kaanal-Scenario` leaves the limits off.                                               |
+| `show_and_save_keep_the_limits`                                     | `GET` of a scenario and `save` carry `limits`.                                           |
+| `apply_keeps_an_active_scenarios_limits_on_the_new_system`          | After an Apply the new engine has the limits.                                            |
+| `a_run_applies_the_scenarios_limits_and_sweep_and_plan_refuse_them` | A run uses the limits; a sweep and a plan answer 400.                                    |
+| `scenario_load_and_show_keep_limits`                                | The CLI sends `limits` and prints them.                                                  |
+| `limits_print_each_field_with_its_values`                           | The `limit NODE:` line of `status` and `node list`.                                      |
+| `the_limits_of_the_active_scenarios_are_listed`                     | The Live tab of Studio lists them (`Live.test.tsx`).                                     |

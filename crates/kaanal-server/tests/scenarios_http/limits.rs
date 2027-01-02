@@ -11,7 +11,11 @@ async fn limits_hold_while_the_scenario_is_active_and_only_then() {
     let s = start_with_scenarios(TIGHT).await;
     assert_eq!(s.status("/users/1").await, 200);
     assert_eq!(s.status("/users/1").await, 200);
+    assert!(s.active().await.get("limits").is_none());
     s.post("/__kaanal/scenarios/tight/activate").await;
+    let limits = &s.active().await["limits"];
+    assert_eq!(limits[0]["node"], "app", "{limits}");
+    assert_eq!(limits[0]["rate_limit"]["burst"], 1, "{limits}");
     assert_eq!(s.status("/users/1").await, 200);
     assert_eq!(s.status("/users/1").await, 429);
     s.post("/__kaanal/scenarios/tight/deactivate").await;

@@ -90,6 +90,7 @@ Each entry names a `node` and at least one of `concurrency`, `pool` (a `database
 - With several active scenarios, the later one wins, for slots and for the rate limit separately.
 - An entry can add a limit to a node that has none, but cannot remove one. A `memory:` limit still caps the slots.
 - Activating or deactivating keeps the requests already running and queued. A lower limit never stops running work.
+- `kaanal status`, `kaanal node list` and the Live tab of Studio list the limits in force.
 - `kaanal sim run` applies them. `sim sweep` and `sim plan` change capacity themselves, so they refuse a scenario with limits.
 - A request with `X-Kaanal-Scenario` does not bring its scenarios' limits, because queues and rate limits are shared. The limits of the globally active scenarios still hold for it.
 
@@ -282,7 +283,6 @@ Saving drops leases: `scenario save NAME --from live` (or `--from effective`) wr
 
 ## Limits worth knowing
 
-- `kaanal status` and Studio do not show which limits are in force yet; `kaanal scenario show NAME` does.
 - The status page shows and edits only the chaos you set by hand, not scenarios (a scenario panel comes with the M2 UI). Use `kaanal status` or `GET /__kaanal/scenarios/active` to see the effective result.
 - An activation without `--ttl` stays on until you deactivate it or `reset`. Use `--ttl` for tests that might crash, and start every test run with a reset.
 - Scoping covers chaos and scenario pins only (see the shared-counter caveat above), and the header must be on the mock requests themselves; it has no effect on `/__kaanal`.

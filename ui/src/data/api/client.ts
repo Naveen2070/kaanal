@@ -10,6 +10,7 @@ import type {
   LivePin,
   LogQuery,
   PinBody,
+  LimitRow,
   PinsView,
   PutBody,
   RunBody,
@@ -147,6 +148,9 @@ export const api = {
   /** The live chaos; `effective.nodes` is what requests meet (scenarios and hand-set together). */
   getChaos: (o: Opts = {}) =>
     call<{ effective?: { nodes?: Record<string, unknown> } }>("GET", "/chaos", undefined, o),
+  /** `limits` is absent when no active scenario sets one. */
+  getActive: (o: Opts = {}) =>
+    call<{ limits?: LimitRow[] }>("GET", "/scenarios/active", undefined, o),
   listScenarios: (o: Opts = {}) => call<ScenarioRow[]>("GET", "/scenarios", undefined, o),
   /** Pushes a scenario on the stack; `ttl` (text such as `30s`) deactivates it when the time is up. */
   activateScenario: (name: string, ttl?: string, o: Opts = {}) =>
