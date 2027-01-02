@@ -483,13 +483,14 @@ fn logs_follow_json_keeps_stdout_pure_json_lines_and_sends_notices_to_stderr() {
         .recv_timeout(Duration::from_secs(60))
         .expect("no notice on stderr");
     assert!(notice.starts_with("-- "), "{notice}");
-    // stdout so far: every line is a JSON object, never a notice
-    let mut n = 0;
-    while let Ok(l) = f.rx.try_recv() {
+    // stdout so far: every line is a JSON object, never a notice. The notice can reach us before
+    // stdout's reader has handed over a line, so wait for the first one.
+    let first =
+        f.rx.recv_timeout(Duration::from_secs(60))
+            .expect("no line on stdout");
+    for l in std::iter::once(first).chain(std::iter::from_fn(|| f.rx.try_recv().ok())) {
         let v: serde_json::Value =
             serde_json::from_str(&l).unwrap_or_else(|_| panic!("not JSON: {l}"));
         assert!(v["id"].is_string(), "{l}");
-        n += 1;
     }
-    assert!(n > 0);
 }
