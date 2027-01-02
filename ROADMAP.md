@@ -8,13 +8,14 @@ Kaanal models backend behaviour: latency, capacity, failure and data. It does no
 
 ## 0.3.0
 
-- **Scenario `limits:`** (next feature, in design): let a scenario override runtime limits. The key is reserved today and rejected as "not supported yet".
+- **Scenario `limits:`** (on `dev`, not released): a scenario can change a node's `concurrency`, `pool` and `rate_limit` while it is active.
 - **Already on `dev`, not released:** a pinned Rust toolchain (1.101.0, minimum 1.100), dependency updates and security fixes.
 
 ## Being considered
 
 Not committed to a release.
 
+- `replicas` in scenario `limits:`.
 - A macOS x86_64 build.
 - A manual keyboard and screen reader pass over Studio.
 - A terminal UI, as another client of the `/__kaanal` control API.
