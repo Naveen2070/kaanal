@@ -90,7 +90,7 @@ Each entry names a `node` and at least one of `concurrency`, `pool` (a `database
 - With several active scenarios, the later one wins, for slots and for the rate limit separately.
 - An entry can add a limit to a node that has none, but cannot remove one. A `memory:` limit still caps the slots.
 - Activating or deactivating keeps the requests already running and queued. A lower limit never stops running work.
-- `kaanal status`, `kaanal node list` and the Live tab of Studio list the limits in force.
+- `kaanal status`, `kaanal node list` and Studio list the limits in force: in the "Try live" tab, and on each limited node's card.
 - `kaanal sim run` applies them. `sim sweep` and `sim plan` change capacity themselves, so they refuse a scenario with limits.
 - A request with `X-Kaanal-Scenario` does not bring its scenarios' limits, because queues and rate limits are shared. The limits of the globally active scenarios still hold for it.
 

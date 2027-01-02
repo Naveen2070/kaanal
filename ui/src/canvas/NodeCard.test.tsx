@@ -3,6 +3,7 @@ import type { NodeProps } from "@xyflow/react";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { expectNoViolations } from "../test/axe";
 import { nodeSummary } from "../test/summary";
+import { useLimits } from "../data/store/limits";
 import { FeedContext, type StatsFeed } from "./feed";
 import { NodeCard } from "./NodeCard";
 
@@ -190,4 +191,14 @@ test("a_help_card_opens_on_the_page_not_inside_the_card_that_would_clip_and_scal
   expect(dialog.textContent).toContain("Requests a second that got in");
   // the press did not reach the wrapper's click (which selects the component)
   expect(selected).not.toHaveBeenCalled();
+});
+
+test("a_scenarios_limit_shows_on_the_card_in_place_of_the_files_setting", () => {
+  useLimits.setState({ byNode: { app: { node: "app", concurrency: 2 } } });
+  card(feedOf(undefined));
+  expect(screen.getByText(/limited by a scenario/)).toBeTruthy();
+  expect(
+    screen.getByTitle("Service · 1 copy × 2 slots · 98 ms. From a scenario: concurrency 2"),
+  ).toBeTruthy();
+  useLimits.setState({ byNode: {} });
 });

@@ -18,6 +18,7 @@ import { GuideHost } from "./overlays/guide/GuideHost";
 import { PaletteHost } from "./overlays/palette/PaletteHost";
 import { Panel } from "./panels/details/Panel";
 import { LazyBoundary } from "./kit/LazyBoundary";
+import { useLimitedDoc, useLimitsPoll } from "./data/store/limits";
 import { useDraft } from "./data/store/draft";
 import { runNow } from "./data/store/loopRuntime";
 import { useModeStream } from "./data/store/useModeStream";
@@ -69,9 +70,11 @@ export function App() {
   };
   // live mode reads the last seconds of the live run; batch reads the finished run
   const order = useLive((s) => s.hello?.nodes);
+  useLimitsPoll();
+  const limited = useLimitedDoc(view?.doc ?? null);
   const realOnly = useAdmin((s) => s.realOnly) && mode === "admin";
   const feed = isLive(mode)
-    ? liveFeed(ticks, view?.doc ?? null, order, realOnly ? "real" : "all")
+    ? liveFeed(ticks, limited, order, realOnly ? "real" : "all")
     : batchFeed;
   return (
     <Loading ready={view !== null}>

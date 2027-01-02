@@ -8,6 +8,7 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { useEffect } from "react";
 import type { NodeDoc } from "../data/api/types";
+import { describeLimit, useLimits, withLimit } from "../data/store/limits";
 import { HelpPopover } from "../overlays/help/HelpPopover";
 import { useFeed } from "./feed";
 import { configLine, fmtMs, nodeFigures, stateWords } from "./metrics";
@@ -31,7 +32,9 @@ function perSecond(n: number | null): string {
 }
 
 export function NodeCard({ data, selected }: NodeProps) {
-  const { name, kind, config } = data as CardData;
+  const { name, kind, config: written } = data as CardData;
+  const limit = useLimits((s) => s.byNode[name]);
+  const config = limit ? withLimit(written, limit) : written;
   const feed = useFeed();
   const node = feed.node(name);
   const f = nodeFigures(node, config);
@@ -74,8 +77,17 @@ export function NodeCard({ data, selected }: NodeProps) {
           <span className="truncate text-sm font-semibold">{name}</span>
         </button>
         {/* two lines on every card (kind, then the settings) so none is cut short or taller */}
-        <div className="text-xs text-muted" title={configLine(label, config)} data-part="config">
-          <span className="block truncate">{label}</span>
+        <div
+          className="text-xs text-muted"
+          title={`${configLine(label, config)}${limit ? `. From a scenario: ${describeLimit(limit)}` : ""}`}
+          data-part="config"
+        >
+          <span className="block truncate">
+            {label}
+            {limit ? (
+              <span className="font-medium text-accent"> · limited by a scenario</span>
+            ) : null}
+          </span>
           <span className="sr-only"> · </span>
           <span className="block truncate">
             {configLine(label, config).slice(label.length + 3)}
