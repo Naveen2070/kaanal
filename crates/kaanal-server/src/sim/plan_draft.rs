@@ -297,6 +297,7 @@ pub(crate) fn verify(
     let job = Job {
         g: Arc::new(g),
         chaos: chaos.clone(),
+        limits: kaanal_core::LimitLayer::default(),
         cfg: price_cfg(base, k, req.keep_shape),
     };
     let (_, _, cost) =

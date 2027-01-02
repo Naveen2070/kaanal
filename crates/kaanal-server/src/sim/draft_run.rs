@@ -81,18 +81,21 @@ pub(crate) async fn draft_job(
                 };
             }
         }
-        let chaos = if let Some(name) = scenario {
+        let stack = if let Some(name) = scenario {
             let mut stack = ChaosStack::default();
             stack
                 .set_active(&scratch.scenarios, std::slice::from_ref(&name))
                 .map_err(|_| DraftRunError::UnknownScenario(name))?;
-            stack.compile(&scratch.scenarios)
+            stack
         } else {
-            scratch.stack.compile(&scratch.scenarios)
+            scratch.stack.clone()
         };
+        let chaos = stack.compile(&scratch.scenarios);
+        let limits = stack.compile_limits(&scratch.scenarios);
         Ok(Job {
             g: Arc::new(generation),
             chaos,
+            limits,
             cfg: SimConfig {
                 streams: Vec::new(),
                 duration: Duration::ZERO,
