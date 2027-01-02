@@ -298,3 +298,23 @@ async fn apply_keeps_chaos_by_name_and_loads_the_new_drafts_scenarios() {
         .unwrap();
     assert_eq!(active["active"], json!(["s1"]));
 }
+
+#[tokio::test]
+async fn apply_keeps_an_active_scenarios_limits_on_the_new_system() {
+    let yaml = format!(
+        "{}scenarios:\n  tight: {{ limits: [ {{ node: app, rate_limit: {{ rps: 0.001, burst: 1 }} }} ] }}\n",
+        system("1ms")
+    );
+    let s = start(&yaml).await;
+    let on = s
+        .send(Method::POST, "/__kaanal/scenarios/tight/activate", None)
+        .await;
+    assert_eq!(on.status(), 200);
+    assert_eq!(mock(&s, "/users/1").await.0, 200);
+    assert_eq!(mock(&s, "/users/1").await.0, 429);
+    put(&s, &yaml.replace("proc: 1ms }}", "proc: 2ms }}")).await;
+    assert_eq!(apply(&s, None).await.status(), 200);
+    // the new engine starts with a full bucket of one
+    assert_eq!(mock(&s, "/users/1").await.0, 200);
+    assert_eq!(mock(&s, "/users/1").await.0, 429);
+}

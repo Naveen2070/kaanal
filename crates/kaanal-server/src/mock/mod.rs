@@ -141,7 +141,7 @@ pub async fn handle(State(st): State<Arc<AppState>>, mut req: Request) -> Respon
         snap = st.snapshot();
         (&snap.chaos, &snap.pins)
     };
-    let (plan, pin) = plan_of(&g, route, n, chaos, pins, sizes);
+    let (plan, pin) = plan_of(&st, &g, route, n, chaos, pins, sizes);
     // limitation: the answer comes from the engine task, which wakes on the OS timer (about 15 ms
     // on Windows) but runs every hop at its scheduled time, so the trace stays exact.
     let Some(fin) = (match &g.engine {
@@ -293,6 +293,7 @@ fn bad_scope(detail: &str) -> Response {
 /// `pins` of the scoped stack or of the snapshot). A pin's delay goes into the plan; a
 /// synthesized `HEAD` follows its `GET`'s pin.
 fn plan_of(
+    st: &AppState,
     g: &Generation,
     route: &Route,
     n: u64,
@@ -321,7 +322,10 @@ fn plan_of(
     };
     // `least-conn` and `p2c` stay open in the plan: the engine chooses by its live queues when the
     // call is sent, as in a simulation (step 8L; the mock used to settle them as for no load)
-    (Arc::new(sample_plan(&g.topo, chaos, &req).0), pin)
+    // the active scenarios' limits are shared state, so they hold for a scoped request too
+    let limited = st.limited();
+    let topo = limited.as_deref().unwrap_or(&g.topo);
+    (Arc::new(sample_plan(topo, chaos, &req).0), pin)
 }
 
 /// What a route answers with no live edit: status, body and a file `override:`'s headers, for the

@@ -245,6 +245,8 @@ async fn tick_loop(
                     cpu_seen = None;
                     probe_seen = None;
                 }
+                let limited = st.limited();
+                let topo = limited.as_deref().unwrap_or(&g.topo);
                 let a = &mut agg.as_mut().expect("just set").1;
                 drain_finished(a, &mut finished, tapped == Some(g.id));
                 let loads = match &g.engine {
@@ -252,7 +254,7 @@ async fn tick_loop(
                     None => Vec::new(),
                 };
                 // measured CPU use over the span since the last reading (step 8U)
-                if g.topo.nodes.iter().any(|n| n.cpu.is_some()) {
+                if topo.nodes.iter().any(|n| n.cpu.is_some()) {
                     let reading = match &g.engine {
                         Some(e) => e.cpu_busy().await,
                         None => None,
@@ -262,7 +264,7 @@ async fn tick_loop(
                         if let Some((was_at, was)) = &cpu_seen {
                             let span = u64::try_from(at.duration_since(*was_at).as_nanos())
                                 .unwrap_or(u64::MAX);
-                            a.set_cpu_use(tick::cpu_use(&g.topo, was, &now_busy, span));
+                            a.set_cpu_use(tick::cpu_use(topo, was, &now_busy, span));
                         }
                         cpu_seen = Some((at, now_busy));
                     }
@@ -280,7 +282,7 @@ async fn tick_loop(
                         ),
                         None => (None, 0),
                     };
-                    a.set_readings(tick::readings(&g.topo, was, &p, span));
+                    a.set_readings(tick::readings(topo, was, &p, span));
                     probe_seen = Some((at, p));
                 }
                 let s = feed.stats();
@@ -293,7 +295,7 @@ async fn tick_loop(
                 let tick = a.take(
                     (since(started), ms_of(g.started.elapsed())),
                     &loads,
-                    &g.topo,
+                    topo,
                     status,
                 );
                 let _ = events.send(Arc::new(LiveEvent::Tick(Box::new(tick))));

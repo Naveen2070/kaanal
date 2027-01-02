@@ -166,7 +166,16 @@ pub(crate) async fn apply_params(st: &Arc<AppState>) -> EditOutcome {
     // a parameter edit is not a restart: the system keeps its clock
     generation.started = old.started;
     generation.engine = Some(engine.clone());
-    let topo = Arc::new(generation.topo.clone());
+    // with the scenarios' limits, so the edit never lifts them for a moment (same structure,
+    // so the ids are the same)
+    let topo = {
+        let c = crate::control::lock(st);
+        Arc::new(
+            generation
+                .topo
+                .with_limits(&c.stack.compile_limits(&c.scenarios)),
+        )
+    };
     // the engine first: it is the one step that can refuse, and a refusal must leave the
     // installed system, the control state and the running config exactly as they were
     if let Err(m) = engine.reconfigure(topo).await {
@@ -183,6 +192,7 @@ pub(crate) async fn apply_params(st: &Arc<AppState>) -> EditOutcome {
             return EditOutcome::Invalid(m);
         }
         st.install(generation);
+        st.sync_limits(&c);
     }
     st.live.set_running(next);
     if !structure_pending {

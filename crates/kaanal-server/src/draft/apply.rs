@@ -285,6 +285,7 @@ async fn apply_from(
         // a live edit belongs to a route of the system it was made on (step 8A)
         let payloads_dropped = st.prune_payloads(&generation);
         st.install(generation);
+        st.sync_limits(&c);
         (report.kept, report.dropped, payloads_dropped)
     };
     // the applied text first: the restarted live session reads it as the config it runs

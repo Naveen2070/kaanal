@@ -170,6 +170,7 @@ pub(crate) fn commit(
         ctl.leases.retain(|n, _| ctl.stack.active().contains(n));
         chaos_lease::prune(&mut ctl.chaos_leases, ctl.stack.live());
         st.publish(c)
+            .inspect(|_| st.sync_limits(c))
             .map_err(|m| reject(StatusCode::BAD_REQUEST, &m))
     });
     if done.is_err() {
