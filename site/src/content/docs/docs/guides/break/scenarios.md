@@ -72,7 +72,26 @@ scenarios:
 
 Each pin is `{ endpoint, state, status?, delay? }`. The states, defaults, layering and the `empty` rules are on [the pins page](/docs/guides/break/pins/). Pins follow the scenario: activating, deactivating, `--ttl`, `reset`, saving and the `X-Kaanal-Scenario` header all treat them like chaos entries. Pins count toward the 256 entries of a scenario. A `pins:` with no value (`null`) counts as absent.
 
-`limits:` is reserved for a later feature and rejected with "not supported yet", so a file you share today will not break tomorrow. A `limits:` with no value (`null`) counts as absent; any other value, even `{}`, is rejected.
+## Limits in a scenario
+
+`limits:` changes a node's capacity while the scenario is active, for example a smaller connection pool or a stricter rate limit. It can stand alone or sit next to `chaos:` and `pins:`.
+
+```yaml
+scenarios:
+  small-pool:
+    limits:
+      - { node: db, pool: { size: 5, queue: 0 } }
+      - { node: api, rate_limit: { rps: 100, burst: 20 } }
+```
+
+Each entry names a `node` and at least one of `concurrency`, `pool` (a `database` or `external-api` only) or `rate_limit`, written [as on the node](/docs/reference/resources/). `concurrency` and `pool` are not set together.
+
+- A value replaces the node's whole setting; it is not merged key by key. Every copy of the node gets it.
+- With several active scenarios, the later one wins, for slots and for the rate limit separately.
+- An entry can add a limit to a node that has none, but cannot remove one. A `memory:` limit still caps the slots.
+- Activating or deactivating keeps the requests already running and queued. A lower limit never stops running work.
+- `kaanal sim run` applies them. `sim sweep` and `sim plan` change capacity themselves, so they refuse a scenario with limits.
+- A request with `X-Kaanal-Scenario` does not bring its scenarios' limits, because queues and rate limits are shared. The limits of the globally active scenarios still hold for it.
 
 ## Scenario files
 
@@ -85,7 +104,7 @@ chaos:
   - { node: db, latency_ms: 300, error_rate: 0.1, error_status: 504 }
 ```
 
-- One scenario per file, with `description` and `chaos`.
+- One scenario per file, with `description`, `chaos`, `pins` and `limits`.
 - Only `*.yaml`. Subdirectories, dotfiles and editor backup files are ignored; symlinks and `.yml` files are skipped with a warning.
 - At most 128 scenarios, 256 entries each, 1 MiB per file.
 - The same name inline and as a file is a load error that names both.
@@ -263,7 +282,7 @@ Saving drops leases: `scenario save NAME --from live` (or `--from effective`) wr
 
 ## Limits worth knowing
 
-- No `limits:` yet (runtime limit overrides).
+- `kaanal status` and Studio do not show which limits are in force yet; `kaanal scenario show NAME` does.
 - The status page shows and edits only the chaos you set by hand, not scenarios (a scenario panel comes with the M2 UI). Use `kaanal status` or `GET /__kaanal/scenarios/active` to see the effective result.
 - An activation without `--ttl` stays on until you deactivate it or `reset`. Use `--ttl` for tests that might crash, and start every test run with a reset.
 - Scoping covers chaos and scenario pins only (see the shared-counter caveat above), and the header must be on the mock requests themselves; it has no effect on `/__kaanal`.
