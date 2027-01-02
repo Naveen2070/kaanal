@@ -2,7 +2,7 @@
 // never sends one), the body for a pin, and the short sentences shown for pins and leases. Pure, so
 // it is tested as a table without a panel.
 
-import type { LivePin, PinBody, PinState } from "../../data/api/types";
+import type { LimitRow, LivePin, PinBody, PinState } from "../../data/api/types";
 
 /** The lease choices when a scenario is turned on: none means until turned off. */
 export const LEASES = [
@@ -98,4 +98,20 @@ export async function applyAndStart(deps: {
     }
   }
   return false;
+}
+
+/** What a node is limited to, in words: `pool 5, queue 0; 100 requests a second, bursts of 20`. */
+export function describeLimit(l: LimitRow): string {
+  const out: string[] = [];
+  const queue = (n?: number) => (n === undefined ? "" : `, queue ${n}`);
+  if (typeof l.concurrency === "number") out.push(`concurrency ${l.concurrency}`);
+  else if (l.concurrency) {
+    out.push(`concurrency ${l.concurrency.limit}${queue(l.concurrency.queue)}`);
+  }
+  if (l.pool) out.push(`pool ${l.pool.size}${queue(l.pool.queue)}`);
+  if (l.rate_limit) {
+    const { rps, burst } = l.rate_limit;
+    out.push(`${rps} ${rps === 1 ? "request" : "requests"} a second, bursts of ${burst}`);
+  }
+  return out.join("; ");
 }

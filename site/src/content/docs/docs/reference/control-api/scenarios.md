@@ -20,7 +20,7 @@ A [scenario](/docs/guides/break/scenarios/) is a named list of chaos entries. Th
 | `POST /__kaanal/scenarios/save`              | Write `scenarios/NAME.yaml`                                       | `200 { "name", "path", "warnings" }`                            |
 | `POST /__kaanal/reset`                       | Clean slate for tests                                             | `204`                                                           |
 
-`active` is the list of active names, bottom to top; `effective` has the same shape as in `GET /__kaanal/chaos` (calm keys omitted); `expires_in_ms` maps each leased active scenario to the milliseconds left, rounded up (`{}` when none is leased). `GET`/`PUT` of `scenarios/active` carry it too, and each active leased row of the list has an `expires_in_ms` number.
+`active` is the list of active names, bottom to top; `effective` has the same shape as in `GET /__kaanal/chaos` (calm keys omitted); `expires_in_ms` maps each leased active scenario to the milliseconds left, rounded up (`{}` when none is leased). `GET`/`PUT` of `scenarios/active` carry it too, plus `limits` (`[{ node, concurrency?, pool?, rate_limit? }]`, only when an active scenario sets one), and each active leased row of the list has an `expires_in_ms` number.
 
 **Activate with a lease.** `POST .../activate` accepts an optional `{ "ttl": "30s" }` (`100ms`–`24h`), deactivating and emitting `expire` on expiry. An empty body, `{}`, or `{"ttl":null}` clears any lease; re-activating with `ttl` replaces it. Invalid values return `400` with no changes, and any deactivation/`reset`/delete drops the lease.
 

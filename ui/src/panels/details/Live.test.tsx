@@ -53,6 +53,7 @@ const pins: PinsView = {
   },
 };
 const system: Record<string, Reply> = {
+  "GET /scenarios/active": { json: {} },
   "GET /scenarios": { json: scenarios },
   "GET /pins": { json: pins },
   "GET /topology": {
@@ -252,4 +253,22 @@ test("a_route_with_no_schema_says_so_and_a_refusal_is_shown", async () => {
   await vi.waitFor(() =>
     expect(screen.getByRole("alert").textContent).toBe("The seed is a whole number, 0 or more."),
   );
+});
+
+test("the_limits_of_the_active_scenarios_are_listed", async () => {
+  serve({
+    ...system,
+    "GET /scenarios/active": {
+      json: {
+        limits: [
+          { node: "db", pool: { size: 5, queue: 0 } },
+          { node: "api", concurrency: 4, rate_limit: { rps: 100, burst: 20 } },
+        ],
+      },
+    },
+  });
+  render(<Live />);
+  const list = await screen.findByRole("list", { name: "Limits in force" });
+  expect(list.textContent).toContain("db: pool 5, queue 0");
+  expect(list.textContent).toContain("api: concurrency 4; 100 requests a second, bursts of 20");
 });

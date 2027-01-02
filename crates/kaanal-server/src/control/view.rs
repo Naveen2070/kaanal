@@ -98,11 +98,16 @@ pub(super) fn active_json(g: &Generation, snap: &Effective) -> Value {
         .iter()
         .map(|(n, d)| (n.clone(), json!(remaining_ms(*d, now))))
         .collect();
-    json!({
+    let mut v = json!({
         "active": snap.stack.active(),
         "expires_in_ms": expires,
         "effective": effective_json(g, &snap.chaos),
-    })
+    });
+    // absent when no active scenario sets a limit
+    if !snap.limits.is_empty() {
+        v["limits"] = json!(super::limits_json(&snap.limits));
+    }
+    v
 }
 
 /// **Private.** `inline`, `file` or `runtime`.

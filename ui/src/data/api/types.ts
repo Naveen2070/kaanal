@@ -490,6 +490,14 @@ export interface ScenarioRow {
   expires_in_ms?: number;
 }
 
+/** One node's limits from the active scenarios, as `GET /scenarios/active` reports them. */
+export interface LimitRow {
+  node: string;
+  concurrency?: number | { limit: number; queue?: number };
+  pool?: { size: number; queue?: number };
+  rate_limit?: { rps: number; burst: number };
+}
+
 export const PIN_STATES = ["loading", "empty", "error", "slow", "success"] as const;
 export type PinState = (typeof PIN_STATES)[number];
 

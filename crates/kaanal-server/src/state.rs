@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 use kaanal_core::config::SeedSource;
 use kaanal_core::diagnostics::Located;
 use kaanal_core::{
-    ChaosStack, Config, EffectiveChaos, EffectivePins, Endpoint, ScenarioSet, Topology,
+    ChaosStack, Config, EffectiveChaos, EffectivePins, Endpoint, LimitLayer, ScenarioSet, Topology,
 };
 
 use crate::generation::{Generation, Trust};
@@ -118,6 +118,8 @@ pub struct Effective {
     pub chaos: EffectiveChaos,
     /// The pins in force, folded from the same stack.
     pub pins: EffectivePins,
+    /// The limits the active scenarios set, one combined entry per node.
+    pub limits: LimitLayer,
     /// When each leased activation expires (a copy of [`Control::leases`]).
     pub leases: HashMap<String, tokio::time::Instant>,
     /// When each leased live chaos unit expires (a copy of [`Control::chaos_leases`]).
@@ -272,6 +274,7 @@ impl AppState {
             stack: c.stack.clone(),
             chaos,
             pins: c.stack.compile_pins(&c.scenarios),
+            limits: c.stack.compile_limits(&c.scenarios),
             leases: c.leases.clone(),
             chaos_leases: c.chaos_leases.clone(),
         });
@@ -344,6 +347,7 @@ impl AppState {
                 stack: ChaosStack::default(),
                 chaos: EffectiveChaos::default(),
                 pins: EffectivePins::default(),
+                limits: LimitLayer::default(),
                 leases: HashMap::new(),
                 chaos_leases: HashMap::new(),
             })),
