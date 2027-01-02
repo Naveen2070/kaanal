@@ -2185,7 +2185,7 @@ Spawns the real compiled binary; `Up` starts `kaanal up --port 0` in a temp dir 
 | `up_d_with_a_missing_config_exits_1`                            | A missing file: exit 1 naming `nope.yaml`, no `.kaanal` directory.                                                                                                                                              |
 | `up_d_when_the_port_search_is_exhausted_exits_1_with_log_lines` | With 21 consecutive ports held, the child cannot bind: exit 1 and the stderr carries the log's "no free port".                                                                                                  |
 | `up_d_prints_auth_and_seed_lines`                               | With an auth node and `determinism: realistic`, the parent prints `Auth:  POST http://localhost:` (`1 user`) and `Seed:  ... determinism: realistic`, which only the child's `run.json` `startup` could supply. |
-| `up_d_works_in_a_path_with_spaces_and_non_ascii`                | In a directory named `upd späce 日本` `up -d` exits 0 and health answers 200.                                                                                                                                     |
+| `up_d_works_in_a_path_with_spaces_and_non_ascii`                | In a directory named `upd späce 日本` `up -d` exits 0 and health answers 200.                                                                                                                                   |
 | `simultaneous_up_d_starts_exactly_one_instance`                 | Five `up -d` at once all exit 0 with one port; exactly four print `already running`; `status` works; the live log still holds the `Mocks:` line and no `kaanal.log.1` was made.                                 |
 | `up_d_that_times_out_leaves_no_process_behind`                  | `--wait 1ms` on an auth config (slow to start): exit 1 with "no answer within"; the instance lock becomes free within 3 s (nothing is orphaned) and `status` exits 2.                                           |
 | `up_d_warns_about_a_non_loopback_host_in_the_parent`            | `--host 0.0.0.0` prints the `warning: binding 0.0.0.0 ...` line exactly once on the parent's stderr, with the "reachable from your network" text.                                                               |
@@ -2273,7 +2273,7 @@ Every function takes the state directory, so these use a scratch directory per t
 | `parse_ps_comm_trims_and_takes_the_basename`                             | `kaanal`, `sleep`, `/usr/local/bin/kaanal` give the base name; a blank line gives `None`.                                                                                                              |
 | `verify_pid_accepts_this_executable_and_the_standard_name_only`          | The test process itself is `IsKaanal` (its stem is `current_exe`'s). `KAANAL.EXE`, an own stem in any case: yes; `kaanal-1a2b.exe` against own stem `kaanal`, `ping.exe`: no.                          |
 | `a_truncated_comm_matches_a_longer_own_stem_by_prefix`                   | With the Linux 15-character limit a 23-character own stem matches its first 15 characters (any case) and not a different prefix or a shorter one; without the limit the truncated name does not match. |
-| `image_names_with_multibyte_text_do_not_panic`                           | Names such as `日本語` and `a日本語.exe` are compared without a panic; `日本語.EXE` matches an own stem `日本語`.                                                                                                  |
+| `image_names_with_multibyte_text_do_not_panic`                           | Names such as `日本語` and `a日本語.exe` are compared without a panic; `日本語.EXE` matches an own stem `日本語`.                                                                                      |
 | `a_failing_lock_probe_is_an_error_not_a_stop`                            | `force_stop` with an unusable lock is exit 1, and neither `verify` nor `kill` is called.                                                                                                               |
 | `force_stop_refuses_to_stop_itself`                                      | `pid == me` is exit 1 "refusing to stop myself", before any verify or kill.                                                                                                                            |
 | `force_stop_reports_stopped_when_the_instance_vanishes_before_verifying` | `verify` fails ("tasklist failed") but the lock is gone by then: `Stopped`, no kill.                                                                                                                   |
@@ -2542,15 +2542,15 @@ The `server` and `overall` rows go over loopback HTTP and are noisy: compare the
 
 ## Scenario limits
 
-| Test                                                                | What it pins                                                                             |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `tests/scenario_limits.rs` (kaanal-core)                            | Parsing, the entry checks, layering along the stack and `Topology::with_limits`.         |
-| `limits_hold_while_the_scenario_is_active_and_only_then`            | A rate limit answers 429 only while its scenario is active; `scenarios/active` lists it. |
-| `a_scoped_request_does_not_bring_its_scenarios_limits`              | `X-Kaanal-Scenario` leaves the limits off.                                               |
-| `show_and_save_keep_the_limits`                                     | `GET` of a scenario and `save` carry `limits`.                                           |
-| `apply_keeps_an_active_scenarios_limits_on_the_new_system`          | After an Apply the new engine has the limits.                                            |
-| `a_run_applies_the_scenarios_limits_and_sweep_and_plan_refuse_them` | A run uses the limits; a sweep and a plan answer 400.                                    |
-| `scenario_load_and_show_keep_limits`                                | The CLI sends `limits` and prints them.                                                  |
-| `limits_print_each_field_with_its_values`                           | The `limit NODE:` line of `status` and `node list`.                                      |
-| `the_limits_of_the_active_scenarios_are_listed`                     | The Live tab of Studio lists them (`Live.test.tsx`).                                     |
+| Test                                                                | What it pins                                                                                    |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `tests/scenario_limits.rs` (kaanal-core)                            | Parsing, the entry checks, layering along the stack and `Topology::with_limits`.                |
+| `limits_hold_while_the_scenario_is_active_and_only_then`            | A rate limit answers 429 only while its scenario is active; `scenarios/active` lists it.        |
+| `a_scoped_request_does_not_bring_its_scenarios_limits`              | `X-Kaanal-Scenario` leaves the limits off.                                                      |
+| `show_and_save_keep_the_limits`                                     | `GET` of a scenario and `save` carry `limits`.                                                  |
+| `apply_keeps_an_active_scenarios_limits_on_the_new_system`          | After an Apply the new engine has the limits.                                                   |
+| `a_run_applies_the_scenarios_limits_and_sweep_and_plan_refuse_them` | A run uses the limits; a sweep and a plan answer 400.                                           |
+| `scenario_load_and_show_keep_limits`                                | The CLI sends `limits` and prints them.                                                         |
+| `limits_print_each_field_with_its_values`                           | The `limit NODE:` line of `status` and `node list`.                                             |
+| `the_limits_of_the_active_scenarios_are_listed`                     | The Live tab of Studio lists them (`Live.test.tsx`).                                            |
 | `NodeCard.test.tsx`, `limits.test.ts`                               | The card shows the limit in force in place of the file's setting; the store follows the server. |
