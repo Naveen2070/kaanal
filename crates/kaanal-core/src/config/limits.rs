@@ -22,7 +22,7 @@ impl ConcurrencyConfig {
 }
 
 /// The map form of `concurrency`: the same queue and overflow defaults as `pool`.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct BoundedConcurrency {
     /// Own hops that run at once, at least 1.
@@ -34,6 +34,15 @@ pub struct BoundedConcurrency {
     #[serde(default = "default_overflow", deserialize_with = "status_5xx")]
     #[schemars(extend("minimum" = 500, "maximum" = 504))]
     pub overflow_status: u16,
+}
+
+impl Serialize for ConcurrencyConfig {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            ConcurrencyConfig::Slots(n) => n.serialize(s),
+            ConcurrencyConfig::Bounded(b) => b.serialize(s),
+        }
+    }
 }
 
 impl<'de> Deserialize<'de> for ConcurrencyConfig {
@@ -70,7 +79,7 @@ impl<'de> Deserialize<'de> for ConcurrencyConfig {
 }
 
 /// A connection pool (`database`, `external-api`).
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PoolConfig {
     /// Connections in the pool, at least 1.
@@ -85,7 +94,7 @@ pub struct PoolConfig {
 }
 
 /// A token bucket: refills `rps` per second, holds at most `burst`.
-#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RateLimitConfig {
     /// Requests per second, above 0 and at most 1000000000.

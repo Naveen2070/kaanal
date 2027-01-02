@@ -51,6 +51,7 @@ pub(crate) fn scenario(name: &str, pins: &[(&str, PinState)]) -> Scenario {
         description: None,
         layers: kaanal_core::ChaosState::default(),
         pins: layer,
+        limits: Default::default(),
     }
 }
 

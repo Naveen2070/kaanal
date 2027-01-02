@@ -1117,6 +1117,54 @@
       ],
       "type": "object"
     },
+    "LimitEntry": {
+      "additionalProperties": false,
+      "description": "One `limits:` entry: a node and the capacity settings that replace its own.",
+      "properties": {
+        "concurrency": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "$ref": "#/$defs/BoundedConcurrency"
+            }
+          ],
+          "description": "Replaces the node's slots, written as on the node. Not with `pool`. Absent = its own."
+        },
+        "node": {
+          "description": "The node it applies to, every copy of it.",
+          "type": "string"
+        },
+        "pool": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PoolConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Replaces the node's connection pool (`database`, `external-api`). Not with `concurrency`.\nAbsent = its own."
+        },
+        "rate_limit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RateLimitConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Replaces the node's rate limit. Absent = its own."
+        }
+      },
+      "required": [
+        "node"
+      ],
+      "type": "object"
+    },
     "MemoryConfig": {
       "additionalProperties": false,
       "description": "A node's memory (`memory:`, step 8M): a hard limit. Each request being served holds\n`per_request` bytes on top of the `base` the process uses idle, so the copy holds at most\n`(limit - base) / per_request` requests at once (a slot count, the same as `concurrency`), and the\nlower of the two applies. A request past it waits or is refused like any other that finds the\nslots full (the `queue` and `overflow_status` of `concurrency`, else refused at once with 503).\nThe `limit` may come from the node's `instance:`.\n\n**Not modelled**: garbage-collection pauses, swapping and the kernel killing the process\n(no model is published across runtimes): this is the capacity the memory sets, nothing softer.",
@@ -1317,6 +1365,7 @@
                   "$ref": "#/$defs/BoundedConcurrency"
                 }
               ],
+              "default": null,
               "description": "Most requests this node serves at once, as a number (the rest wait without limit) or a\nmap `{ limit, queue, overflow_status }` (the rest wait up to `queue`, then get\n`overflow_status`). Absent = unlimited."
             },
             "cpu": {
@@ -1493,6 +1542,7 @@
                   "$ref": "#/$defs/BoundedConcurrency"
                 }
               ],
+              "default": null,
               "description": "Most requests this node serves at once, as a number (the rest wait without limit) or a\nmap `{ limit, queue, overflow_status }` (the rest wait up to `queue`, then get\n`overflow_status`). Absent = unlimited."
             },
             "cpu": {
@@ -1669,6 +1719,7 @@
                   "$ref": "#/$defs/BoundedConcurrency"
                 }
               ],
+              "default": null,
               "description": "Most requests this node serves at once, as a number (the rest wait without limit) or a\nmap `{ limit, queue, overflow_status }` (the rest wait up to `queue`, then get\n`overflow_status`). Absent = unlimited."
             },
             "cpu": {
@@ -1857,6 +1908,7 @@
                   "$ref": "#/$defs/BoundedConcurrency"
                 }
               ],
+              "default": null,
               "description": "Most requests this node serves at once, as a number (the rest wait without limit) or a\nmap `{ limit, queue, overflow_status }` (the rest wait up to `queue`, then get\n`overflow_status`). Absent = unlimited."
             },
             "cpu": {
@@ -2035,6 +2087,7 @@
                   "$ref": "#/$defs/BoundedConcurrency"
                 }
               ],
+              "default": null,
               "description": "Most requests this node serves at once, as a number (the rest wait without limit) or a\nmap `{ limit, queue, overflow_status }` (the rest wait up to `queue`, then get\n`overflow_status`). Absent = unlimited."
             },
             "flavor": {
@@ -2200,6 +2253,7 @@
                   "$ref": "#/$defs/BoundedConcurrency"
                 }
               ],
+              "default": null,
               "description": "Most requests this node serves at once, as a number (the rest wait without limit) or a\nmap `{ limit, queue, overflow_status }` (the rest wait up to `queue`, then get\n`overflow_status`). Absent = unlimited."
             },
             "error_rate": {
@@ -2351,6 +2405,7 @@
                   "$ref": "#/$defs/BoundedConcurrency"
                 }
               ],
+              "default": null,
               "description": "Most requests this node serves at once, as a number (the rest wait without limit) or a\nmap `{ limit, queue, overflow_status }` (the rest wait up to `queue`, then get\n`overflow_status`). Absent = unlimited."
             },
             "cpu": {
@@ -2523,6 +2578,7 @@
                   "$ref": "#/$defs/BoundedConcurrency"
                 }
               ],
+              "default": null,
               "description": "Most calls this node passes at once, as a number (the rest wait without limit) or a map\n`{ limit, queue, overflow_status }`. Absent = unlimited."
             },
             "cpu": {
@@ -2710,6 +2766,7 @@
                   "$ref": "#/$defs/BoundedConcurrency"
                 }
               ],
+              "default": null,
               "description": "Most calls this node serves at once, as a number (the rest wait without limit) or a map\n`{ limit, queue, overflow_status }`. Absent = unlimited."
             },
             "first_byte": {
@@ -3154,7 +3211,7 @@
       "properties": {
         "chaos": {
           "default": [],
-          "description": "The chaos entries. Each names a `node`, an `endpoint` or both, and sets at least one\nof the patch fields. A scenario needs `chaos`, `pins` or both.",
+          "description": "The chaos entries. Each names a `node`, an `endpoint` or both, and sets at least one\nof the patch fields. A scenario needs at least one of `chaos`, `pins` or `limits`.",
           "items": {
             "$ref": "#/$defs/ChaosEntry"
           },
@@ -3167,6 +3224,14 @@
             "string",
             "null"
           ]
+        },
+        "limits": {
+          "default": [],
+          "description": "Capacity overrides in force while the scenario is active: each replaces a node's\n`concurrency`, `pool` or `rate_limit`. Absent = none.",
+          "items": {
+            "$ref": "#/$defs/LimitEntry"
+          },
+          "type": "array"
         },
         "pins": {
           "anyOf": [

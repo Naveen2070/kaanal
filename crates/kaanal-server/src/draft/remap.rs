@@ -5,8 +5,8 @@
 //! reported. A rename is a removal plus an addition.
 
 use kaanal_core::{
-    ChaosKey, ChaosLayer, ChaosStack, ChaosState, EdgeId, KeyMap, NodeId, PinEntry, PinLayer,
-    PinState, Scenario, ScenarioSet, Source, Topology,
+    ChaosKey, ChaosLayer, ChaosStack, ChaosState, EdgeId, KeyMap, LimitLayer, NodeId, PinEntry,
+    PinLayer, PinState, Scenario, ScenarioSet, Source, Topology,
 };
 use serde_json::{Value, json};
 
@@ -148,11 +148,21 @@ fn carry_runtime(
                 dropped.push(format!("scenario {name}: pin {key}"));
             }
         }
+        let mut limits = LimitLayer::default();
+        for (_, e) in s.limits.iter() {
+            match new.topo.id(&e.node) {
+                Some(id) if e.pool.is_none() || new.topo.nodes[id].kind.has_pool() => {
+                    limits.set(id, e);
+                }
+                _ => dropped.push(format!("scenario {name}: limits on {}", e.node)),
+            }
+        }
         let carried = Scenario {
             name: s.name.clone(),
             description: s.description.clone(),
             layers,
             pins,
+            limits,
         };
         match scenarios.insert(carried, Source::Runtime) {
             Ok(()) => kept.push(name.to_string()),

@@ -8,6 +8,7 @@ fn sc(name: &str, key: ChaosKey, l: ChaosLayer) -> Scenario {
         description: None,
         layers,
         pins: PinLayer::default(),
+        limits: Default::default(),
     }
 }
 fn rate(r: f64) -> ChaosLayer {
@@ -158,6 +159,7 @@ fn many(name: &str, n: usize) -> Scenario {
         description: None,
         layers,
         pins: PinLayer::default(),
+        limits: Default::default(),
     }
 }
 

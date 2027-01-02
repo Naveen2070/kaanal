@@ -25,6 +25,10 @@ pub(crate) fn active_names(v: &Value) -> Vec<&str> {
 /// **Private.** The PUT body for a parsed scenario file.
 pub(crate) fn scenario_body(cfg: &ScenarioConfig) -> Value {
     let mut body = json!({ "chaos": cfg.chaos, "pins": cfg.pins });
+    // sent only when there are some, so an older instance still takes a file without them
+    if !cfg.limits.is_empty() {
+        body["limits"] = json!(cfg.limits);
+    }
     if let Some(d) = &cfg.description {
         body["description"] = json!(d);
     }
@@ -65,6 +69,9 @@ pub(crate) fn print_scenario(v: &Value) {
     println!("{}", clean(&head));
     for e in v["chaos"].as_array().into_iter().flatten() {
         println!("  - {}", clean(&e.to_string()));
+    }
+    for l in v["limits"].as_array().into_iter().flatten() {
+        println!("  limit {}", clean(&l.to_string()));
     }
     for p in v["pins"].as_array().into_iter().flatten() {
         let extra = pin_extra(&p["status"], p["delay"].as_str().map(str::to_string));

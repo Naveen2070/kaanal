@@ -75,6 +75,12 @@ impl NodeKind {
         }
     }
 
+    /// Whether a node of this kind can have a `pool`.
+    #[must_use]
+    pub fn has_pool(self) -> bool {
+        matches!(self, NodeKind::Database | NodeKind::ExternalApi)
+    }
+
     /// The status a call turned away by this kind's `rate_limit` gets: 503 for storage (S3's
     /// "Slow Down"), 429 for every other kind.
     pub fn rate_limit_status(self) -> u16 {

@@ -195,7 +195,8 @@ fn scenario_with_neither_is_an_error() {
     for y in ["description: x", "chaos: []\npins: []", "pins: null"] {
         let err = resolve_scenario("p", &cfg(y), &t, &e, &|_| true).unwrap_err();
         assert!(
-            err.message.contains("at least one of chaos or pins"),
+            err.message
+                .contains("at least one of chaos, pins or limits"),
             "{y}: {}",
             err.message
         );
@@ -307,11 +308,9 @@ fn pins_in_a_file_scenario_parse_with_positions() {
     let e = parse_scenario("pins:\n  - { endpoint: \"GET /a\", state: slow, colour: red }\n")
         .unwrap_err();
     assert_eq!(e.line, Some(2), "{e}");
+    // limits are a list, not a map
     assert!(
-        parse_scenario("limits: {}\npins: [ { endpoint: \"GET /a\", state: slow } ]\n")
-            .unwrap()
-            .check_supported()
-            .is_err()
+        parse_scenario("limits: {}\npins: [ { endpoint: \"GET /a\", state: slow } ]\n").is_err()
     );
 }
 

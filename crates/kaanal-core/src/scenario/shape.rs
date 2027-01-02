@@ -150,12 +150,12 @@ pub(super) struct ShapedPin {
 
 /// **Private.** [`validate_scenario_shape`] keeping the checked entries.
 pub(super) fn shape(cfg: &ScenarioConfig) -> Result<(Vec<Shaped>, Vec<ShapedPin>), ScenarioError> {
-    cfg.check_supported().map_err(|m| {
-        let field = m.split(':').next().unwrap_or_default().to_string();
-        err(vec![PathSeg::Key(field)], false, m)
-    })?;
     // The raw counts, before duplicate keys could collapse a huge list into a small one.
-    for (name, n) in [("chaos", cfg.chaos.len()), ("pins", cfg.pins.len())] {
+    for (name, n) in [
+        ("chaos", cfg.chaos.len()),
+        ("pins", cfg.pins.len()),
+        ("limits", cfg.limits.len()),
+    ] {
         if n > MAX_ENTRIES {
             return Err(err(
                 vec![PathSeg::Key(name.into())],
@@ -164,19 +164,19 @@ pub(super) fn shape(cfg: &ScenarioConfig) -> Result<(Vec<Shaped>, Vec<ShapedPin>
             ));
         }
     }
-    if cfg.chaos.is_empty() && cfg.pins.is_empty() {
+    if cfg.chaos.is_empty() && cfg.pins.is_empty() && cfg.limits.is_empty() {
         return Err(err(
             vec![PathSeg::Key("chaos".into())],
             false,
-            "scenario needs at least one of chaos or pins".into(),
+            "scenario needs at least one of chaos, pins or limits".into(),
         ));
     }
-    let total = cfg.chaos.len() + cfg.pins.len();
+    let total = cfg.chaos.len() + cfg.pins.len() + cfg.limits.len();
     if total > MAX_ENTRIES {
         return Err(err(
             vec![PathSeg::Key("pins".into())],
             false,
-            format!("scenario has {total} entries (chaos and pins); at most {MAX_ENTRIES}"),
+            format!("scenario has {total} entries (chaos, pins and limits); at most {MAX_ENTRIES}"),
         ));
     }
     let mut out = Vec::with_capacity(cfg.chaos.len());
@@ -201,6 +201,7 @@ pub(super) fn shape(cfg: &ScenarioConfig) -> Result<(Vec<Shaped>, Vec<ShapedPin>
         }
         out.push(s);
     }
+    super::limits::shape(&cfg.limits)?;
     Ok((out, shape_pins(cfg)?))
 }
 
@@ -239,8 +240,8 @@ fn shape_pins(cfg: &ScenarioConfig) -> Result<Vec<ShapedPin>, ScenarioError> {
     Ok(out)
 }
 
-/// Every check of a scenario that needs neither the topology nor the endpoints: the reserved
-/// `limits` key, the entry counts, a scenario with neither `chaos` nor `pins`, per chaos entry
+/// Every check of a scenario that needs neither the topology nor the endpoints: the entry
+/// counts, a scenario with no `chaos`, `pins` or `limits`, per limit a field set, per chaos entry
 /// a node or endpoint, the endpoint's `METHOD /path` shape, the error kind, something set,
 /// every value in range, per pin the endpoint shape and a status and delay valid for its
 /// state, and duplicate keys. [`resolve_scenario`] runs it first; a client

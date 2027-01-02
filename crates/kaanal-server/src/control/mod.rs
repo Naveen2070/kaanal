@@ -88,11 +88,11 @@ use guard::{ct_eq, host_allowed, mark_response, query_token};
 use lease::{expire_due, next_deadline};
 use save::scenario_data;
 use scenario::parse_ttl;
-pub(crate) use scenario::pins_json;
 pub use scenario::{
     activate, clear_scenarios, deactivate, delete_scenario, get_active, get_scenario,
     list_scenarios, put_scenario, set_active,
 };
+pub(crate) use scenario::{limits_json, pins_json};
 pub(crate) use view::key_label;
 use view::{
     active_json, effective_entries, effective_json, key_fields, keyed_json, layers_json, place,
