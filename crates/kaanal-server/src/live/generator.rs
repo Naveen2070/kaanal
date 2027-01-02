@@ -300,8 +300,9 @@ fn arrive(st: &AppState, mix: &[StreamShare], total: f64, rng: &mut StdRng, n: u
     let pinned = pin
         .as_ref()
         .is_some_and(|o| o.state == PinState::Error || o.status.is_some_and(|s| s >= 400));
+    let limited = st.limited();
     let (plan, _) = sample_plan(
-        &g.topo,
+        limited.as_deref().unwrap_or(&g.topo),
         &chaos.chaos,
         &ChainRequest {
             endpoint: ep,

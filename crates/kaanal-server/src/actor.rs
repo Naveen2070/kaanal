@@ -110,6 +110,14 @@ impl EngineHandle {
 }
 
 impl EngineHandle {
+    /// [`EngineHandle::reconfigure`] without waiting for the answer, for a change of capacity
+    /// only, so it can be called under the control lock. The channel is FIFO: every request
+    /// started after this returns runs under `topo`.
+    pub(crate) fn retarget(&self, topo: Arc<Topology>) {
+        let (reply, _) = oneshot::channel();
+        let _ = self.tx.send(Cmd::Reconfigure { topo, reply });
+    }
+
     /// Changes the running engine's parameters in place (step 8L, `Engine::reconfigure`): queues,
     /// running work and breaker state carry over. A change of structure is refused with the
     /// engine's reason, and so is a stopped engine.

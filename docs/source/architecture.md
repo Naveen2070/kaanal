@@ -202,7 +202,7 @@ flowchart LR
 - `limits:` overrides `concurrency`, `pool` and `rate_limit` only; each replaces the node's whole value.
 - Limits change the topology, not the chaos. A later active scenario wins, and a memory limit still caps the slots.
 - Live mocks reconfigure the running engine, so queued and running work is kept.
-- Scoped requests (`x-kaanal-scope`) ignore a scenario's limits and warn, because queues and rate limits are shared.
+- Scoped requests (`X-Kaanal-Scenario`) ignore a scenario's limits and warn, because queues and rate limits are shared.
 - Sweep and plan refuse a scenario with limits, because they change capacity themselves.
 
 ---

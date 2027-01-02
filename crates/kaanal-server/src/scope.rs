@@ -98,6 +98,10 @@ impl AppState {
         let c = self.control.lock().unwrap_or_else(PoisonError::into_inner);
         let mut stack = ChaosStack::default();
         stack.set_active(&c.scenarios, names)?;
+        if !stack.compile_limits(&c.scenarios).is_empty() {
+            // queues and rate limits are shared between scopes
+            eprintln!("kaanal: scope '{k}': scenario limits are ignored for a scoped request");
+        }
         let built = Arc::new(Scoped {
             chaos: stack.compile(&c.scenarios),
             pins: stack.compile_pins(&c.scenarios),

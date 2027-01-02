@@ -11,7 +11,9 @@ use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 
 use kaanal_core::config::SeedSource;
 use kaanal_core::diagnostics::Located;
-use kaanal_core::{ChaosStack, Config, EffectiveChaos, EffectivePins, Endpoint, ScenarioSet};
+use kaanal_core::{
+    ChaosStack, Config, EffectiveChaos, EffectivePins, Endpoint, ScenarioSet, Topology,
+};
 
 use crate::generation::{Generation, Trust};
 use kaanal_data::PageSpec;
@@ -144,6 +146,9 @@ pub struct AppState {
     /// value, so a later swap never mixes two generations in one request. `None` only before the
     /// first Apply of a blank start.
     generation: RwLock<Option<Arc<Generation>>>,
+    /// The generation's topology with the active scenarios' limits applied; `None` when they
+    /// set none ([`AppState::sync_limits`]).
+    limited: RwLock<Option<Arc<Topology>>>,
     /// The published chaos state; readers clone the `Arc` and drop the lock ([`AppState::snapshot`]).
     pub chaos: RwLock<Arc<Effective>>,
     /// Live response edits (step 8A), copy on write: a request reads one snapshot
@@ -206,6 +211,32 @@ impl AppState {
     /// The published chaos state. One `Arc` clone; the lock is gone on return.
     pub fn snapshot(&self) -> Arc<Effective> {
         Arc::clone(&self.chaos.read().expect("chaos lock poisoned"))
+    }
+
+    /// The topology in force when the active scenarios set limits; `None` means the
+    /// generation's own.
+    ///
+    /// # Panics
+    /// If the lock is poisoned.
+    pub fn limited(&self) -> Option<Arc<Topology>> {
+        self.limited.read().expect("limits lock poisoned").clone()
+    }
+
+    /// Puts the active scenarios' limits on the running engine, or takes them off. Called after
+    /// every write of the control state and after a new generation is installed, with `control`
+    /// held.
+    pub(crate) fn sync_limits(&self, c: &MutexGuard<'_, Control>) {
+        let Some(g) = self.generation() else { return };
+        let limits = c.stack.compile_limits(&c.scenarios);
+        let next = (!limits.is_empty()).then(|| Arc::new(g.topo.with_limits(&limits)));
+        let mut current = self.limited.write().expect("limits lock poisoned");
+        if current.is_none() && next.is_none() {
+            return;
+        }
+        if let Some(engine) = &g.engine {
+            engine.retarget(next.clone().unwrap_or_else(|| Arc::new(g.topo.clone())));
+        }
+        *current = next;
     }
 
     /// Records a finished request and returns its `done`. The lock is short and never held across
@@ -308,6 +339,7 @@ impl AppState {
         AppState {
             generation: RwLock::new(g.map(Arc::new)),
             payloads: RwLock::new(Arc::default()),
+            limited: RwLock::new(None),
             chaos: RwLock::new(Arc::new(Effective {
                 stack: ChaosStack::default(),
                 chaos: EffectiveChaos::default(),
