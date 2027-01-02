@@ -197,6 +197,14 @@ flowchart LR
 - **Unconditional RNG Draws (Rule R4.1)**: Chaos error rolls are always drawn from the hop RNG even when chaos is inactive. Skipping the draw would shift downstream PRNG sequences whenever chaos is toggled.
 - **Failure Cascading**: When a downstream node fails (e.g., `db` returns 503 or `timeout:` triggers a 504), the chain terminates at that hop, total latency reflects all hops executed up to the failure, and `X-Kaanal-Trace` ends with `node.error=STATUS`.
 
+### Scenario Limits: Decisions
+
+- `limits:` overrides `concurrency`, `pool` and `rate_limit` only; each replaces the node's whole value.
+- Limits change the topology, not the chaos. A later active scenario wins, and a memory limit still caps the slots.
+- Live mocks reconfigure the running engine, so queued and running work is kept.
+- Scoped requests (`x-kaanal-scope`) ignore a scenario's limits and warn, because queues and rate limits are shared.
+- Sweep and plan refuse a scenario with limits, because they change capacity themselves.
+
 ---
 
 ## 6. Deterministic Data Synthesis (`kaanal-data`)
